@@ -1,0 +1,39 @@
+# robots.txt for bangsongzip.kr
+User-agent: *
+Allow: /
+Disallow: /assets/drafts/
+
+# 네이버 검색
+User-agent: Yeti
+Allow: /
+
+# Google 검색
+User-agent: Googlebot
+Allow: /
+
+User-agent: Googlebot-Image
+Allow: /
+
+# AI 검색·답변 엔진
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-Web
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: https://bangsongzip.kr/sitemap.xml

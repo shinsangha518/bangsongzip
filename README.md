@@ -1,0 +1,89 @@
+# 방송집템 (bangsongzip.kr) — 정적 사이트 시안
+
+TV·유튜브에 나온 생활·주방·가전·캠핑템의 **브랜드·모델명·확인 가격·가성비 대체 제품**을 정리하는 사이트입니다.
+완성된 HTML을 그대로 올리는 정적 사이트(SSG)라, 네이버·구글·AI 검색이 페이지 소스만 읽어도 모든 표와 문장을 볼 수 있습니다.
+
+## 폴더 구조
+
+```
+projects/bangsongzip/
+├── build.py              # 사이트 생성기 (이 파일 하나로 전체 페이지 재생성)
+├── data/items.json       # 아이템 데이터 (여기만 고치면 됨)
+├── assets/style.css      # 디자인 (따뜻한 편집샵 톤, 반응형)
+├── assets/og-cover.png   # OG 공유 이미지 (build.py가 자동 생성)
+├── items/*.html          # 아이템 상세 페이지 8개 (자동 생성)
+├── index.html            # 홈: 검색·카테고리/프로그램 필터·카드·요약 표
+├── about.html            # 사이트 소개 (AdSense 신뢰 페이지)
+├── privacy.html          # 개인정보처리방침 (쿠키·제3자 광고 고지)
+├── contact.html          # 문의 (AdSense 신뢰 페이지)
+├── robots.txt            # Yeti·Googlebot·GPTBot·OAI-SearchBot·PerplexityBot·ClaudeBot 허용
+├── sitemap.xml
+├── rss.xml
+├── tools/verify.py       # 생성 결과 자체 점검 (구조·JSON-LD·깨진 링크·표·메타 길이)
+├── tools/screenshot.py   # 미리보기 PNG 생성 (Playwright + Chrome for Testing)
+└── preview_*.png         # 미리보기 스크린샷
+```
+
+## 빌드·점검
+
+```bash
+cd projects/bangsongzip
+python3 build.py          # 전체 페이지 + sitemap/rss/robots/OG 이미지 재생성
+python3 tools/verify.py   # 점검 (실패 시 종료 코드 1)
+```
+
+`build.py`는 빌드할 때 `title` 40자·`description` 80자 초과, 표/직답/FAQ 누락, https가 아닌 링크를 경고로 알려 줍니다.
+
+## 아이템 추가 방법
+
+`data/items.json`의 `items` 배열에 객체 하나를 추가하고 `python3 build.py`를 실행하면
+상세 페이지·홈 카드·요약 표·sitemap·RSS가 한 번에 갱신됩니다.
+
+꼭 채우는 필드:
+
+| 필드 | 설명 |
+| --- | --- |
+| `slug` | URL(`/items/{slug}.html`)이 되므로 영문 소문자·하이픈 |
+| `h1` | 질문형 제목 (예: "나 혼자 산다 김신영 롤팬, 브랜드와 가격은?") |
+| `title` / `description` | 검색 결과에 나가는 제목(40자 이내)·요약(80자 이내) |
+| `lede` | h1 바로 아래 **한 문장 직답** |
+| `sections` | `h2`(질문형) + `answer`(한 문장 직답) + `paras`/`bullets`/`table` |
+| `links` | 첫 번째 링크가 대표 CTA. `kind`: `product`(상품 페이지) / `search`(검색 결과) / `retail`(다른 판매처) |
+| `price_note` | 가격 확인 날짜와 정가·할인가를 반드시 함께 |
+| `evidence` | 근거 자료 링크 (방송 정리 글, 판매처, 제조사) |
+| `faq` | 질문/답 2개 이상 (FAQPage 구조화 데이터로도 출력) |
+
+## 페이지에 이미 들어 있는 것
+
+- 모든 페이지: 고유 `title`·`meta description`·`rel=canonical`·OG 태그·`og:image`
+- 구조화 데이터: 홈 `WebSite`+`ItemList`, 아이템 `Product`+`Article`+`BreadcrumbList`+`FAQPage`
+- 아이템 페이지: 제휴 고지(쿠팡 파트너스), 목차, 질문형 h2 + 직답, 실제 `<table>`, 출처 목록, 관련 아이템
+- 홈: 검색창·카테고리/프로그램 칩(JS는 필터만 담당, 카드 전체는 HTML에 존재), 전체 요약 표
+- 광고 자리: `.ad-slot` 두 곳 (AdSense 코드 삽입 위치)
+
+## 발행 전에 해야 할 일 (사람 손이 필요한 부분)
+
+1. **도메인·호스팅**: `bangsongzip.kr` 연결 후 `projects/bangsongzip/` 전체를 웹 루트에 업로드(또는 Netlify·Cloudflare Pages에 폴더째 배포). `https` 필수.
+2. **AdSense**: 사이트 심사 신청 → 승인 후 `build.py`의 `.ad-slot` 두 곳에 광고 단위 코드 삽입, `head_block()`에 애드센스 스크립트와 `ads.txt` 추가. (현재는 광고 코드 없음 — 심사 전 상태로 안전)
+3. **쿠팡 파트너스**: 가입 후 링크를 실제 제휴 링크(`link.coupang.com/a/...`)로 교체. 현재 `kind: product` 항목은 쿠팡 상품 페이지, `kind: search` 항목은 쿠팡 검색 결과 주소를 그대로 넣어 두었습니다.
+4. **문의 메일**: `data/items.json`의 `contact_email`을 실제 수신 주소로 변경 (현재 `contact@bangsongzip.kr`은 도메인 연결 전 임시값).
+5. **가격 재확인**: 모든 가격은 2026-12-11 확인 기준입니다. 발행 시점에 다시 확인하고 `price_note` 날짜를 갱신하세요.
+6. **네이버 서치어드바이저·구글 서치콘솔**: 사이트 등록 후 `sitemap.xml`·`rss.xml` 제출. 네이버는 RSS 제출도 함께.
+
+## 정보 정확성 원칙 (지킨 것)
+
+- 방송에 나온 제품은 **방송 회차 + 방송 직후 정리 글 + 판매처 모델명**을 대조해 특정했습니다.
+- 확인되지 않은 값은 표에 "확인 필요"로 적었습니다. 예: 알텐바흐 저압 냄비의 식기세척기 사용 여부.
+- 상품 페이지 주소가 확인된 5개 아이템은 실제 쿠팡 상품 URL을, 나머지(캅카·트루쿡)는 쿠팡 **검색** 주소를 넣었습니다. 검색 주소는 같은 검색어로 실제 결과가 나오는 주소이며, 상품 페이지 ID를 확인하면 `links`에서 교체하면 됩니다.
+- 다이소 선글라스·놋향 전골판은 2026-12-11 확인 시점 품절이라 `availability: SoldOut`으로 두고 구매 CTA 대신 검색·공식몰 링크를 씁니다.
+
+## 미리보기 다시 만들기
+
+```bash
+LD_LIBRARY_PATH=/workspace/.cache/cft/libs/usr/lib/x86_64-linux-gnu \
+python3 tools/screenshot.py
+```
+
+Playwright의 기본 브라우저 다운로드가 막혀 있어, Chrome for Testing(`chrome-headless-shell`)을 직접 내려받아
+`CHROME_PATH`(기본값 `/workspace/.cache/cft/...`)로 실행하도록 해 두었습니다. 브라우저가 없는 환경에서는
+`index.html`을 브라우저로 직접 열어 확인하면 됩니다.
