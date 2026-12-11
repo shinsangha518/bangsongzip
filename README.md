@@ -24,6 +24,20 @@ projects/bangsongzip/
 └── preview_*.png         # 미리보기 스크린샷
 ```
 
+## 배포 (GitHub Pages)
+
+- 저장소: https://github.com/shinsangha518/bangsongzip (공개)
+- 라이브 미리보기: https://shinsangha518.github.io/bangsongzip/
+- Pages 설정: `main` 브랜치 `/` (root) — `main`에 푸시하면 1분 안에 자동 반영됩니다.
+
+```bash
+cd projects/bangsongzip
+python3 build.py && python3 tools/verify.py
+git add -A && git commit -m "아이템 추가" && git push
+```
+
+공개 저장소이므로 `domain/`(도메인 주문서 PDF), `preview_*.png`, `.cache/`는 `.gitignore`로 제외되어 있습니다. 커밋 작성자는 `bangsongzip <367860213+shinsangha518@users.noreply.github.com>`로 고정해 개인 메일이 이력에 남지 않습니다.
+
 ## 빌드·점검
 
 ```bash
@@ -63,7 +77,7 @@ python3 tools/verify.py   # 점검 (실패 시 종료 코드 1)
 
 ## 발행 전에 해야 할 일 (사람 손이 필요한 부분)
 
-1. **도메인·호스팅**: `bangsongzip.kr` 연결 후 `projects/bangsongzip/` 전체를 웹 루트에 업로드(또는 Netlify·Cloudflare Pages에 폴더째 배포). `https` 필수.
+1. **도메인·호스팅**: `bangsongzip.kr` 연결 후 `projects/bangsongzip/` 전체를 웹 루트에 업로드(또는 Netlify·Cloudflare Pages에 폴더째 배포). `https` 필수. GitHub Pages로 먼저 공개해 둔 상태이며, 도메인을 붙일 때는 저장소 Settings → Pages → Custom domain에 `bangsongzip.kr`을 넣고 가비아 DNS에 CNAME(`shinsangha518.github.io`)을 추가하면 됩니다.
 2. **AdSense**: 사이트 심사 신청 → 승인 후 `build.py`의 `.ad-slot` 두 곳에 광고 단위 코드 삽입, `head_block()`에 애드센스 스크립트와 `ads.txt` 추가. (현재는 광고 코드 없음 — 심사 전 상태로 안전)
 3. **쿠팡 파트너스**: 가입 후 링크를 실제 제휴 링크(`link.coupang.com/a/...`)로 교체. 현재 `kind: product` 항목은 쿠팡 상품 페이지, `kind: search` 항목은 쿠팡 검색 결과 주소를 그대로 넣어 두었습니다.
 4. **문의 메일**: `data/items.json`의 `contact_email`을 실제 수신 주소로 변경 (현재 `contact@bangsongzip.kr`은 도메인 연결 전 임시값).
