@@ -27,8 +27,9 @@ projects/bangsongzip/
 ## 배포 (GitHub Pages)
 
 - 저장소: https://github.com/shinsangha518/bangsongzip (공개)
-- 라이브 미리보기: https://shinsangha518.github.io/bangsongzip/
-- Pages 설정: `main` 브랜치 `/` (root) — `main`에 푸시하면 1분 안에 자동 반영됩니다.
+- **운영 주소: https://bangsongzip.kr/** (HTTPS, Enforce HTTPS 켬)
+- Pages 설정: `main` 브랜치 `/` (root), Custom domain `bangsongzip.kr`(저장소 루트 `CNAME` 파일), `main`에 푸시하면 1분 안에 자동 반영됩니다.
+- `https://shinsangha518.github.io/bangsongzip/` 도 같은 내용을 서빙하는 GitHub 기본 주소입니다(색인 방지는 canonical이 `bangsongzip.kr`을 가리키는 것으로 처리).
 
 ```bash
 cd projects/bangsongzip
