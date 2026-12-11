@@ -118,6 +118,7 @@ def head_block(*, title: str, description: str, canonical: str, prefix: str,
 <link rel="canonical" href="{e(canonical)}">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#faf6f0">
+<meta name="google-site-verification" content="C6PC1q01i9c7cE46OgwDxXiQ8SWxtNouKp7AMk88hng">
 <meta property="og:type" content="{og_type}">
 <meta property="og:site_name" content="방송집템">
 <meta property="og:title" content="{e(title)}">
