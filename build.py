@@ -23,7 +23,42 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 DATA_PATH = ROOT / "data" / "items.json"
 ASSETS = ROOT / "assets"
+IMAGES_DIR = ASSETS / "items"
 ITEMS_DIR = ROOT / "items"
+
+# 제품 사진: 브랜드 공식몰·공식 판매처가 공개한 제품 이미지만 assets/items/에 둔다.
+IMAGE_EXTS = ("jpg", "jpeg", "png", "webp", "svg")
+
+# 사진이 제품 누끼(흰 배경)가 아니라 생활 장면이면 카드에서 채워 보여 준다.
+COVER_FIT = {
+    "truecook-square-pan-set", "nothyang-bangjja-jeongol", "juko-egg-cooker",
+    "ninja-crispi-airfryer", "fiego-hipseat",
+}
+
+# 생활 장면 사진에서 제품이 화면 아래쪽에 있는 경우 크롭 기준점을 내린다.
+FOCAL = {
+    "fiego-hipseat": "bottom",
+}
+
+# 사진 출처(제품 페이지 하단 캡션에 표기)
+IMAGE_CREDIT = {
+    "vitalplant-rollpan": "바이탈플랜트 공식 판매처 상품 이미지",
+    "altenbach-xcucine-4l": "알텐바흐 공식몰 제품 이미지",
+    "kapka-mindpop-pan": "캅카(KAPKA) 공식 제품 이미지",
+    "kovea-xon-burner": "코베아 엑스온 제품 이미지",
+    "truecook-square-pan-set": "트루쿡 공식 판매처 상품 이미지",
+    "nothyang-bangjja-jeongol": "놋향 공식몰 제품 이미지",
+    "juko-egg-cooker": "주코(ZUCO) 공식 판매처 제품 이미지",
+    "daiso-cateye-sunglasses": "다이소몰 제품 이미지",
+    "cuckoo-lowcarb-rice-cooker": "쿠쿠 공식 판매처 제품 이미지",
+    "ninja-crispi-airfryer": "닌자 크리스피 공식 판매처 제품 이미지",
+    "claymore-selene-lamp": "크레모아 공식 판매처(프리즘) 제품 이미지",
+    "fiego-hipseat": "피에고 공식몰 제품 이미지",
+    "scrubdaddy-mommy": "스크럽대디 공식 브랜드 스토어 제품 이미지",
+    "lavikit-soktubl-capsule": "라비킷 공식 제품 이미지",
+    "lecreuset-rectangular-plate": "르크루제 공식몰 제품 이미지",
+    "comet-yangen-pot": "코멧 상품 이미지",
+}
 
 KST = timezone(timedelta(hours=9))
 BUILD_STAMP = datetime.now(KST).strftime("%Y-%m-%d")
@@ -41,6 +76,42 @@ def load_data() -> dict:
 
 def won(value: int) -> str:
     return f"{value:,}원"
+
+
+def item_image(slug: str) -> dict | None:
+    """assets/items/{slug}.{ext} 제품 사진을 찾아 상대 경로·크기와 함께 돌려준다."""
+    for ext in IMAGE_EXTS:
+        path = IMAGES_DIR / f"{slug}.{ext}"
+        if not path.exists():
+            continue
+        width = height = None
+        if ext != "svg":
+            try:
+                from PIL import Image
+                with Image.open(path) as im:
+                    width, height = im.size
+            except Exception:
+                pass
+        return {
+            "rel": f"assets/items/{slug}.{ext}",
+            "width": width,
+            "height": height,
+            "fit": "cover" if slug in COVER_FIT else "contain",
+            "focal": FOCAL.get(slug, "center"),
+            "credit": IMAGE_CREDIT.get(slug, "브랜드·공식 판매처 제품 이미지"),
+        }
+    return None
+
+
+def img_attrs(image: dict, *, cls: str = "", prefix: str = "") -> str:
+    """<img> 공통 속성. 크기를 알면 width/height로 레이아웃 흔들림을 막는다."""
+    parts = [f'src="{e(prefix + image["rel"])}"']
+    if image.get("width") and image.get("height"):
+        parts += [f'width="{image["width"]}"', f'height="{image["height"]}"']
+    parts += ['loading="lazy"', 'decoding="async"']
+    if cls:
+        parts.insert(0, f'class="{cls}"')
+    return " ".join(parts)
 
 
 def rel(path: str, prefix: str = "") -> str:
@@ -103,12 +174,14 @@ def evidence_html(item: dict) -> str:
 # --------------------------------------------------------------------------
 def head_block(*, title: str, description: str, canonical: str, prefix: str,
                og_type: str = "website", extra_ld: str = "", og_image: str = "",
-               css_href: str | None = None) -> str:
+               og_image_alt: str = "", og_image_width: int = 1200,
+               og_image_height: int = 630, css_href: str | None = None) -> str:
     css = css_href or rel("assets/style.css", prefix)
     og_image_meta = (
         f'\n<meta property="og:image" content="{e(og_image)}">'
-        f'\n<meta property="og:image:width" content="1200">'
-        f'\n<meta property="og:image:height" content="630">'
+        f'\n<meta property="og:image:width" content="{og_image_width}">'
+        f'\n<meta property="og:image:height" content="{og_image_height}">'
+        + (f'\n<meta property="og:image:alt" content="{e(og_image_alt)}">' if og_image_alt else "")
         if og_image else ""
     )
     return f"""<meta charset="utf-8">
@@ -178,7 +251,7 @@ def footer_html(prefix: str, site: dict) -> str:
   </div>
   <div class="wrap footer-bottom">
     <p>© {year} 방송집템 · {e(site["domain"])}</p>
-    <p>방송 화면·브랜드 이미지는 사용하지 않으며, 제품 정보와 공개된 판매 정보만 인용합니다.</p>
+    <p>방송 화면 캡처는 쓰지 않으며, 제품 사진은 각 브랜드·공식 판매처가 공개한 제품 이미지를 제품 식별 목적으로만 사용합니다.</p>
   </div>
 </footer>"""
 
@@ -195,6 +268,12 @@ def render_item(item: dict, data: dict) -> str:
     cta_primary = item["links"][0]
     cta_class = "btn btn-primary"
     cta_label = cta_primary["label"]
+
+    image = item_image(item["slug"])
+    image_alt = f'{item["card_name"]} 공식 제품 사진'
+    og_image = f'{site["base_url"]}/{image["rel"]}' if image else f'{site["base_url"]}/assets/og-cover.png'
+    og_w = image["width"] if image and image["width"] else 1200
+    og_h = image["height"] if image and image["height"] else 630
 
     sections_html = []
     toc_items = []
@@ -231,6 +310,7 @@ def render_item(item: dict, data: dict) -> str:
         "@context": "https://schema.org",
         "@type": "Product",
         "name": item["name"],
+        "image": og_image,
         "brand": {"@type": "Brand", "name": item["brand"]},
         "model": item["model"],
         "description": item["description"],
@@ -281,12 +361,21 @@ def render_item(item: dict, data: dict) -> str:
     }
     extra_ld = "\n".join(jsonld_script(x) for x in (product_ld, article_ld, breadcrumb_ld, faq_ld))
 
+    hero_media = ""
+    if image:
+        hero_media = f"""
+        <figure class="item-hero-media{' is-cover' if image['fit'] == 'cover' else ''}{' focal-' + image['focal'] if image['focal'] != 'center' else ''}">
+          <img {img_attrs(image, cls='item-hero-img', prefix=prefix)} alt="{e(image_alt)}">
+          <figcaption>사진: {e(image['credit'])}</figcaption>
+        </figure>"""
+
     return f"""<!DOCTYPE html>
 <html lang="ko">
 <head>
 {head_block(title=item["title"], description=item["description"], canonical=canonical,
             prefix=prefix, og_type="article", extra_ld=extra_ld,
-            og_image=f'{site["base_url"]}/assets/og-cover.png')}
+            og_image=og_image, og_image_alt=image_alt if image else "",
+            og_image_width=og_w, og_image_height=og_h)}
 </head>
 <body>
 <a class="skip" href="#main">본문으로 바로가기</a>
@@ -303,13 +392,17 @@ def render_item(item: dict, data: dict) -> str:
 
   <article>
     <header class="item-head">
-      <div class="badges">
-        <span class="badge">{e(item["program"])}</span>
-        <span class="badge badge-soft">{e(item["category"])}</span>
-        <span class="badge badge-soft">{e(item["episode"])}</span>
+      <div class="item-hero">
+        <div class="item-hero-copy">
+          <div class="badges">
+            <span class="badge">{e(item["program"])}</span>
+            <span class="badge badge-soft">{e(item["category"])}</span>
+            <span class="badge badge-soft">{e(item["episode"])}</span>
+          </div>
+          <h1>{e(item["h1"])}</h1>
+          <p class="lede">{e(item["lede"])}</p>
+        </div>{hero_media}
       </div>
-      <h1>{e(item["h1"])}</h1>
-      <p class="lede">{e(item["lede"])}</p>
       <div class="price-row">
         <div>
           <p class="price-label">확인된 판매가</p>
@@ -370,8 +463,22 @@ def render_index(data: dict) -> str:
 
     cards = []
     for it in items:
+        image = item_image(it["slug"])
+        media = ""
+        body_open = ""
+        if image:
+            cls = "card-media is-cover" if image["fit"] == "cover" else "card-media"
+            if image["fit"] == "cover" and image["focal"] != "center":
+                cls += f' focal-{image["focal"]}'
+            media = (f'\n            <div class="{cls}">'
+                     f'<img {img_attrs(image)} alt="{e(it["card_name"])} 공식 제품 사진">'
+                     f'</div>')
+            body_open = '\n            <div class="card-body">'
+            body_close = "\n            </div>"
+        else:
+            body_close = ""
         cards.append(f"""<article class="card" data-category="{e(it["category"])}" data-program="{e(it["program"])}" data-text="{e((it['card_name'] + ' ' + it['brand'] + ' ' + it['person'] + ' ' + ' '.join(it['tags'])).lower())}">
-          <a class="card-link" href="items/{e(it["slug"])}.html">
+          <a class="card-link" href="items/{e(it["slug"])}.html">{media}{body_open}
             <div class="card-top">
               <span class="badge">{e(it["program"])}</span>
               <span class="badge badge-soft">{e(it["category"])}</span>
@@ -379,7 +486,7 @@ def render_index(data: dict) -> str:
             <h3>{e(it["card_name"])}</h3>
             <p class="card-summary">{e(it["card_summary"])}</p>
             <p class="card-meta">{e(it["person"])} · {e(it["episode"])}</p>
-            <p class="card-price">{e(it["price"])}<span>확인 {e(site["price_checked"])}</span></p>
+            <p class="card-price">{e(it["price"])}<span>확인 {e(site["price_checked"])}</span></p>{body_close}
           </a>
         </article>""")
 
@@ -390,15 +497,20 @@ def render_index(data: dict) -> str:
         f'<button type="button" class="chip" data-filter="program" data-value="{e(p)}">{e(p)}<span class="chip-count">{sum(1 for i in items if i["program"] == p)}</span></button>'
         for p in data["programs"])
 
+    list_entries = []
+    for idx, it in enumerate(items):
+        entry = {"@type": "ListItem", "position": idx + 1, "name": it["card_name"],
+                 "url": f'{site["base_url"]}/items/{it["slug"]}.html'}
+        im = item_image(it["slug"])
+        if im:
+            entry["image"] = f'{site["base_url"]}/{im["rel"]}'
+        list_entries.append(entry)
+
     item_list_ld = {
         "@context": "https://schema.org",
         "@type": "ItemList",
         "name": "방송집템 아이템 목록",
-        "itemListElement": [
-            {"@type": "ListItem", "position": idx + 1, "name": it["card_name"],
-             "url": f'{site["base_url"]}/items/{it["slug"]}.html'}
-            for idx, it in enumerate(items)
-        ],
+        "itemListElement": list_entries,
     }
     website_ld = {
         "@context": "https://schema.org",
@@ -612,7 +724,7 @@ def render_about(data: dict) -> str:
   <p>이 사이트는 Google AdSense 광고와 쿠팡 파트너스 등 제휴 링크로 운영됩니다. 제휴 링크를 통해 구매해도 소비자가 내는 금액은 달라지지 않으며, 사이트가 판매처로부터 일정액의 수수료를 받습니다. 제휴 여부와 관계없이 확인된 정보를 같은 기준으로 적습니다.</p>
 
   <h2>정보의 한계</h2>
-  <p>가격과 재고는 확인 시점({e(site["price_checked"])})의 판매 페이지 기준이며 이후 바뀔 수 있습니다. 제품 사양은 제조사·판매처 표기를 인용한 것이므로, 구매 전 최종 확인은 판매 페이지에서 해 주세요. 방송 화면과 브랜드 이미지는 저작권 문제로 사용하지 않습니다.</p>
+  <p>가격과 재고는 확인 시점({e(site["price_checked"])})의 판매 페이지 기준이며 이후 바뀔 수 있습니다. 제품 사양은 제조사·판매처 표기를 인용한 것이므로, 구매 전 최종 확인은 판매 페이지에서 해 주세요. 방송 화면 캡처는 사용하지 않으며, 제품 사진은 각 브랜드 공식몰과 공식 판매처가 공개한 제품 이미지를 ‘어떤 제품인지’ 보여 주는 목적으로만 씁니다. 이미지의 권리는 각 브랜드에 있고, 권리자의 요청이 있으면 해당 이미지를 바로 내립니다.</p>
 
   <p class="backlink"><a href="index.html">← 전체 아이템 보기</a></p>
 </main>

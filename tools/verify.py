@@ -28,6 +28,7 @@ class Checker(HTMLParser):
         self.errors: list[str] = []
         self.text: list[str] = []
         self.hrefs: list[str] = []
+        self.imgs: list[str] = []
         self.ldjson: list[str] = []
         self.tables = 0
         self.h2 = 0
@@ -42,6 +43,10 @@ class Checker(HTMLParser):
             self.h2 += 1
         if tag == "a" and a.get("href"):
             self.hrefs.append(a["href"])
+        if tag == "img" and a.get("src"):
+            self.imgs.append(a["src"])
+            if not a.get("alt"):
+                self.errors.append(f"alt 없는 이미지: {a['src']}")
         if tag == "script":
             self.in_script = True
             if a.get("type") == "application/ld+json":
@@ -129,6 +134,14 @@ def check_file(path: Path) -> list[str]:
         if not (path.parent / target).resolve().exists():
             problems.append(f"{rel}: 깨진 링크 {href}")
 
+    # 이미지 파일 존재 확인
+    for src in c.imgs:
+        if src.startswith(("http://", "https://", "data:")):
+            continue
+        target = src.split("?")[0]
+        if not (path.parent / target).resolve().exists():
+            problems.append(f"{rel}: 깨진 이미지 {src}")
+
     # 표 / 직답 / 본문 분량
     text = " ".join(" ".join(c.text).split())
     if c.tables == 0 and path.name not in {"about.html", "privacy.html", "contact.html"}:
@@ -161,6 +174,15 @@ def main() -> int:
             all_problems.append(f"{f.name}: title {len(title)}자")
         if len(desc) > 80:
             all_problems.append(f"{f.name}: description {len(desc)}자")
+        og = re.search(r'property="og:image" content="(.*?)"', raw, re.S)
+        if not og:
+            all_problems.append(f"{f.name}: og:image 없음")
+        elif "/assets/items/" not in og.group(1):
+            all_problems.append(f"{f.name}: og:image가 제품 사진이 아님 ({og.group(1)})")
+        else:
+            local = og.group(1).split("/assets/", 1)[1]
+            if not (ROOT / "assets" / local).exists():
+                all_problems.append(f"{f.name}: og:image 파일 없음 ({local})")
 
     for f in files:
         print(f"  ✓ {f.relative_to(ROOT)} ({f.stat().st_size:,} bytes)")
