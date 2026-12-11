@@ -310,6 +310,50 @@ def cta_pair_html(item: dict) -> str:
     </div>"""
 
 
+def video_block_html(item: dict) -> str:
+    """📺 관련 방송·리뷰 영상 — 비교표와 2버튼 CTA 아래에만 놓는다(첫 화면 금지).
+
+    items.json의 video 객체는 oEmbed로 존재·임베드 가능을 확인한 영상만 담는다.
+    embeddable이 false면 iframe 대신 '공식 영상 보기' 링크 카드로 대체한다(깨진 iframe 금지).
+    """
+    v = item.get("video") or {}
+    vid = v.get("video_id") or ""
+    url = v.get("url") or ""
+    if not vid or not url:
+        return ""
+
+    label = v.get("label") or v.get("title") or "관련 영상"
+    title = v.get("title") or label
+    channel = v.get("channel") or "YouTube"
+    note = v.get("note") or ""
+    note_html = f'\n      <p class="video-note">{e(note)}</p>' if note else ""
+    source_line = (f'<span class="video-src">{e(channel)} · {e(label)}</span>'
+                   f'<a class="video-link" href="{e(url)}" rel="noopener" target="_blank">유튜브에서 보기 ↗</a>')
+
+    if v.get("embeddable") is False:
+        media = (f'\n      <div class="video-fallback">\n'
+                 f'        <a class="btn btn-secondary" href="{e(url)}" rel="noopener" target="_blank">'
+                 f'공식 영상 보기 (YouTube) →</a>\n'
+                 f'        <p class="video-note">이 영상은 제작자가 외부 사이트 재생(임베드)을 막아 두어, '
+                 f'유튜브에서 직접 볼 수 있도록 링크로 연결합니다.</p>\n      </div>')
+    else:
+        media = (f'\n      <div class="video-frame">\n'
+                 f'        <iframe src="https://www.youtube-nocookie.com/embed/{e(vid)}" '
+                 f'title="{e(title)}" loading="lazy" '
+                 f'allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" '
+                 f'referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>\n'
+                 f'      </div>')
+
+    return f"""
+    <section class="content-block video-block" id="video">
+      <h2>📺 관련 방송·리뷰 영상</h2>
+      <p class="direct-answer">방송에 나온 장면이나 제품을 직접 확인할 수 있는 영상입니다. 재생은 눌렀을 때만 시작되고, 영상은 유튜브에서 재생됩니다.</p>
+      <figure class="video-figure">{media}
+        <figcaption>{source_line}</figcaption>
+      </figure>{note_html}
+    </section>"""
+
+
 def faq_html(faq: list[dict]) -> str:
     if not faq:
         return ""
@@ -464,6 +508,12 @@ def render_item(item: dict, data: dict) -> str:
 
     sections_html = []
     toc_items = []
+    # 비교표(대체템) 아래에만 영상 블록을 넣기 위해, 마지막 비교표 위치를 먼저 찾아 둔다.
+    video_block = video_block_html(item)
+    cmp_indexes = [i for i, s in enumerate(item["sections"])
+                   if s.get("table") and is_comparison_table(item, s["table"])]
+    last_cmp = cmp_indexes[-1] if cmp_indexes else None
+    video_placed = False
     for idx, sec in enumerate(item["sections"], start=1):
         sec_id = f"sec-{idx}"
         toc_items.append(f'<li><a href="#{sec_id}">{e(sec["h2"])}</a></li>')
@@ -479,10 +529,19 @@ def render_item(item: dict, data: dict) -> str:
             parts.append(table_html(sec["table"]))
             if is_comparison_table(item, sec["table"]):
                 parts.append(cta_pair_html(item))
+                if video_block and idx - 1 == last_cmp:
+                    parts.append(video_block)
+                    video_placed = True
         parts.append("</section>")
         sections_html.append("\n".join(parts))
 
+    # 비교표가 없는 아이템은 본문 마지막(첫 화면에서 충분히 아래)에 붙인다.
+    if video_block and not video_placed:
+        sections_html.append(video_block)
+
+    video_toc = '<li><a href="#video">관련 방송·리뷰 영상</a></li>' if video_block else ""
     toc = '<nav class="toc" aria-labelledby="toc-title"><p id="toc-title">이 글에서 확인할 내용</p><ol>' + "".join(toc_items) + \
+          video_toc + \
           '<li><a href="#faq">자주 묻는 질문</a></li><li><a href="#sources">정보를 확인한 자료</a></li></ol></nav>'
 
     related = "".join(
