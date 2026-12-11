@@ -123,12 +123,19 @@ def item_image(slug: str) -> dict | None:
     return None
 
 
-def img_attrs(image: dict, *, cls: str = "", prefix: str = "") -> str:
-    """<img> 공통 속성. 크기를 알면 width/height로 레이아웃 흔들림을 막는다."""
+def img_attrs(image: dict, *, cls: str = "", prefix: str = "", priority: bool = False) -> str:
+    """<img> 공통 속성. 크기를 알면 width/height로 레이아웃 흔들림을 막는다.
+
+    priority=True 는 상세 페이지 대표 이미지처럼 첫 화면에 바로 보이는 이미지에 쓴다.
+    모바일 LCP를 위해 즉시 로드하고, 목록 카드 이미지는 기본값(lazy)을 유지한다.
+    """
     parts = [f'src="{e(prefix + image["rel"])}"']
     if image.get("width") and image.get("height"):
         parts += [f'width="{image["width"]}"', f'height="{image["height"]}"']
-    parts += ['loading="lazy"', 'decoding="async"']
+    if priority:
+        parts += ['loading="eager"', 'fetchpriority="high"', 'decoding="async"']
+    else:
+        parts += ['loading="lazy"', 'decoding="async"']
     if cls:
         parts.insert(0, f'class="{cls}"')
     return " ".join(parts)
@@ -191,18 +198,21 @@ def hero_cta(item: dict) -> dict:
     1) 데이터에 hero_cta(문구·링크)가 있으면 그대로 쓴다(품절·비제휴 페이지용).
     2) 품절인데 대체템 링크가 있으면 그 대체템으로 보낸다.
     3) 그 밖에는 원래 구매 링크(links[0]).
+
+    kind는 GA4 이벤트 이름을 고를 때 쓴다(original / alternative).
     """
     override = item.get("hero_cta") or {}
+    primary = item["links"][0]
     if override.get("url"):
         return {"label": override.get("label") or "구매처 확인하기",
-                "url": override["url"], "rel": "nofollow sponsored noopener"}
+                "url": override["url"], "rel": "nofollow sponsored noopener",
+                "kind": "alternative" if override["url"] != primary["url"] else "original"}
     alt = item.get("alternative") or {}
     if is_sold_out(item) and alt.get("url"):
         return {"label": SOLD_OUT_HERO_LABEL, "url": alt["url"],
-                "rel": "nofollow sponsored noopener"}
-    primary = item["links"][0]
+                "rel": "nofollow sponsored noopener", "kind": "alternative"}
     return {"label": primary["label"], "url": primary["url"],
-            "rel": "sponsored nofollow noopener"}
+            "rel": "sponsored nofollow noopener", "kind": "original"}
 
 
 def alt_price_value(item: dict) -> int | None:
@@ -237,6 +247,12 @@ def savings_phrase(original: int, alt: int) -> str:
     return f"약 {round(diff / 1000):,}천 원"
 
 
+def ga_link_attrs(event: str, slug: str, placement: str) -> str:
+    """GA4 클릭 이벤트용 data 속성 — assets/cta.js가 읽어 gtag로 보낸다."""
+    return (f'data-ga-event="{event}" data-ga-item="{e(slug)}"'
+            f' data-ga-placement="{placement}"')
+
+
 def cta_pair_html(item: dict) -> str:
     """비교표 바로 아래 2버튼 CTA — 원본 가격 / 절약 금액이 붙은 대체템."""
     alt = item.get("alternative") or {}
@@ -253,29 +269,35 @@ def cta_pair_html(item: dict) -> str:
     if alt_price_text:
         lead += f"({alt_price_text})"
 
+    orig_ga = ga_link_attrs("click_original_product", item["slug"], "comparison")
+    alt_ga = ga_link_attrs("click_alternative_product", item["slug"], "comparison")
+
     if is_sold_out(item):
         primary = (f'<a class="btn btn-primary" href="{e(alt["url"])}" '
-                   'rel="nofollow sponsored noopener" target="_blank">유사 대안 바로 보기 →</a>')
+                   f'rel="nofollow sponsored noopener" target="_blank" {alt_ga}>유사 대안 바로 보기 →</a>')
         secondary = (f'<a class="btn btn-secondary" href="{e(original["url"])}" '
-                     'rel="nofollow sponsored noopener" target="_blank">'
+                     f'rel="nofollow sponsored noopener" target="_blank" {orig_ga}>'
                      f'원본 상품 정보 보기 ({e(item["price"])}) →</a>')
         lead += "으로 지금 구매할 수 있습니다. 원본은 확인 시점 품절입니다."
         if saving:
             lead += f" 원본 {e(item['price'])}과 비교해 {saving} 적습니다."
     else:
         primary = (f'<a class="btn btn-primary" href="{e(original["url"])}" '
-                   'rel="nofollow sponsored noopener" target="_blank">'
+                   f'rel="nofollow sponsored noopener" target="_blank" {orig_ga}>'
                    f'원본 가격 보기 ({e(item["price"])}) →</a>')
         lead += "입니다."
         if saving:
             label = f'{saving} 아끼는 대안 보기 ({alt_price_text}) →'
             lead += f" 원본 {e(item['price'])}과 비교해 {saving} 적습니다."
+        elif alt_price_text and alt_price and alt_price >= item["price_value"]:
+            # 대체템이 오히려 비싼 경우 — '가성비'라고 부르지 않는다.
+            label = f'다른 구성 보기 ({alt_price_text}) →'
         elif alt_price_text:
             label = f'가성비 대안 보기 ({alt_price_text}) →'
         else:
             label = '가성비 대안 보기 →'
         secondary = (f'<a class="btn btn-secondary" href="{e(alt["url"])}" '
-                     'rel="nofollow sponsored noopener" target="_blank">'
+                     f'rel="nofollow sponsored noopener" target="_blank" {alt_ga}>'
                      f'{label}</a>')
 
     return f"""
@@ -376,7 +398,7 @@ def footer_html(prefix: str, site: dict) -> str:
   <div class="wrap footer-grid">
     <div>
       <p class="footer-brand">방송집템</p>
-      <p class="footer-note">{e(site["tagline"])}<br>TV·유튜브에 나온 생활·주방·가전·캠핑템을 직접 확인한 정보로 정리합니다.</p>
+      <p class="footer-note">{e(site["tagline"])}<br>TV·유튜브에 나온 생활·주방·가전·캠핑템을 공개 방송 자료와 판매 페이지 기준으로 정리합니다.</p>
     </div>
     <div>
       <p class="footer-head">안내</p>
@@ -415,6 +437,24 @@ def render_item(item: dict, data: dict) -> str:
     cta_label = cta["label"]
     sold_out = is_sold_out(item)
     price_flag = ' <span class="price-flag">품절</span>' if sold_out else ""
+
+    # GA4 — 대표 CTA가 원본 상품인지 대체템인지에 따라 이벤트를 나눈다.
+    hero_event = ("click_alternative_product" if cta.get("kind") == "alternative"
+                  else "click_original_product")
+    hero_ga = ga_link_attrs(hero_event, item["slug"], "hero")
+    sticky_ga = ga_link_attrs(hero_event, item["slug"], "sticky")
+
+    # 모바일 하단 구매 바 — 대체템이 따로 있으면 두 버튼, 없으면 하나.
+    alt_link = item.get("alternative") or {}
+    sticky_alt = ""
+    if alt_link.get("url") and alt_link["url"] != cta["url"]:
+        sticky_alt = (f'\n      <a class="sticky-cta-alt" href="{e(alt_link["url"])}" '
+                      f'rel="nofollow sponsored noopener" target="_blank" '
+                      f'{ga_link_attrs("click_alternative_product", item["slug"], "sticky")}>대안 보기</a>')
+    sticky_bar = f"""<div class="sticky-cta" data-sticky>
+      <a class="sticky-cta-main" href="{e(cta["url"])}" rel="{e(cta["rel"])}" target="_blank" {sticky_ga}>실시간 가격 확인 →</a>{sticky_alt}
+      <button type="button" class="sticky-cta-close" data-sticky-close aria-label="하단 구매 바 닫기">×</button>
+    </div>"""
 
     image = item_image(item["slug"])
     image_alt = f'{item["card_name"]} 공식 제품 사진'
@@ -514,7 +554,7 @@ def render_item(item: dict, data: dict) -> str:
     if image:
         hero_media = f"""
         <figure class="item-hero-media{' is-cover' if image['fit'] == 'cover' else ''}{' focal-' + image['focal'] if image['focal'] != 'center' else ''}">
-          <img {img_attrs(image, cls='item-hero-img', prefix=prefix)} alt="{e(image_alt)}">
+          <img {img_attrs(image, cls='item-hero-img', prefix=prefix, priority=True)} alt="{e(image_alt)}">
           <figcaption>사진: {e(image['credit'])}</figcaption>
         </figure>"""
 
@@ -540,35 +580,36 @@ def render_item(item: dict, data: dict) -> str:
   </nav>
 
   <article>
-    <header class="item-head">
-      <div class="item-hero">
-        <div class="item-hero-copy">
-          <div class="badges">
-            <span class="badge">{e(item["program"])}</span>
-            <span class="badge badge-soft">{e(item["category"])}</span>
-            <span class="badge badge-soft">{e(item["episode"])}</span>
-          </div>
-          <h1>{e(item["h1"])}</h1>
-          <p class="lede">{e(item["lede"])}</p>
-        </div>{hero_media}
-      </div>
+    <div class="item-head">
+      <header class="item-hero-head">
+        <div class="item-hero">
+          <div class="item-hero-copy">
+            <div class="badges">
+              <span class="badge">{e(item["program"])}</span>
+              <span class="badge badge-soft">{e(item["category"])}</span>
+              <span class="badge badge-soft">{e(item["episode"])}</span>
+            </div>
+            <h1>{e(item["h1"])}</h1>
+            <p class="lede">{e(item["lede"])}</p>
+          </div>{hero_media}
+        </div>
+      </header>
+
+      <aside class="disclosure" role="note">
+        <strong>제휴 고지</strong>
+        <p>이 페이지의 구매 링크는 쿠팡 파트너스 등 제휴 활동의 일환으로, 구매가 이루어질 때 사이트가 일정액의 수수료를 제공받을 수 있습니다. 가격은 {e(site["price_checked"])} 확인 기준이며, 실제 결제 금액은 판매처에서 확인하세요. 아래 내용은 공개 방송 자료와 판매 페이지를 기준으로 정리한 것이며, 제품을 직접 사서 써 본 후기가 아닙니다.</p>
+      </aside>
+
       <div class="price-row">
         <div>
           <p class="price-label">확인된 판매가</p>
           <p class="price-big">{e(item["price"])}{price_flag}</p>
           <p class="price-note">{e(item["price_note"])}</p>
         </div>
-        <a class="btn btn-primary" href="{e(cta["url"])}" rel="{e(cta["rel"])}" target="_blank">{e(cta_label)} →</a>
+        <a class="btn btn-primary" href="{e(cta["url"])}" rel="{e(cta["rel"])}" target="_blank" {hero_ga}>{e(cta_label)} →</a>
       </div>
       {SHARE_BAR}
-    </header>
-
-    <aside class="disclosure" role="note">
-      <strong>제휴 고지</strong>
-      <p>이 페이지의 구매 링크는 쿠팡 파트너스 등 제휴 활동의 일환으로, 구매가 이루어질 때 사이트가 일정액의 수수료를 제공받을 수 있습니다. 가격은 {e(site["price_checked"])} 확인 기준이며, 실제 결제 금액은 판매처에서 확인하세요.</p>
-    </aside>
-
-    <div class="ad-slot" aria-hidden="true"><span>광고 영역 (Google AdSense)</span></div>
+    </div>
 
     {toc}
 
@@ -588,8 +629,6 @@ def render_item(item: dict, data: dict) -> str:
       </section>
     </div>
 
-    <div class="ad-slot" aria-hidden="true"><span>광고 영역 (Google AdSense)</span></div>
-
     <section class="related">
       <h2>이런 아이템도 확인해 보세요</h2>
       <div class="mini-grid">{related}</div>
@@ -598,7 +637,9 @@ def render_item(item: dict, data: dict) -> str:
 </main>
 
 {footer_html(prefix, site)}
+{sticky_bar}
 <script src="{rel("assets/share.js", prefix)}" defer></script>
+<script src="{rel("assets/cta.js", prefix)}" defer></script>
 </body>
 </html>
 """
@@ -681,6 +722,13 @@ def render_index(data: dict) -> str:
         for it in items[:3]
     )
 
+    # 검색·필터 결과가 0건일 때 빈 화면 대신 보여 줄 추천 3개.
+    empty_picks = "".join(
+        f'<li><a href="items/{e(it["slug"])}.html"><strong>{e(it["card_name"])}</strong>'
+        f'<span>{e(it["program"])} · {e(it["price"])}</span></a></li>'
+        for it in items[:3]
+    )
+
     summary_table = table_html({
         "caption": f"방송집템에 정리된 {len(items)}개 아이템의 프로그램·카테고리·확인 가격입니다.",
         "head": ["아이템", "프로그램", "카테고리", "확인 가격"],
@@ -713,8 +761,8 @@ def render_index(data: dict) -> str:
       </div>
       <p class="hero-check">가격 확인일 {e(site["price_checked"])} · 모든 표에 확인 날짜를 함께 적습니다</p>
       </div>
-      <aside class="hero-pick" aria-label="많이 찾는 아이템">
-        <p class="hero-pick-title">지금 많이 보는 아이템</p>
+      <aside class="hero-pick" aria-label="먼저 둘러볼 만한 아이템">
+        <p class="hero-pick-title">먼저 둘러볼 만한 아이템</p>
         <ol>
           {hero_picks}
         </ol>
@@ -747,7 +795,12 @@ def render_index(data: dict) -> str:
     <div class="card-grid" id="cards">
       {chr(10).join(cards)}
     </div>
-    <p class="empty-state" id="empty-state" hidden>조건에 맞는 아이템이 없습니다. 다른 검색어로 시도해 보세요.</p>
+    <div class="empty-state" id="empty-state" hidden>
+      <p class="empty-title">조건에 맞는 아이템이 없습니다.</p>
+      <p class="empty-help">다른 검색어로 시도하거나, 아래 아이템부터 둘러보세요.</p>
+      <ul class="empty-picks">{empty_picks}</ul>
+      <button type="button" class="empty-reset" data-empty-reset>전체 아이템 보기</button>
+    </div>
   </section>
 
   <section class="wrap" id="요약표">
@@ -839,6 +892,16 @@ def render_index(data: dict) -> str:
     state.q = input.value.trim().toLowerCase();
     apply();
   }});
+  var emptyReset = document.querySelector('[data-empty-reset]');
+  if (emptyReset) {{
+    emptyReset.addEventListener('click', function () {{
+      state.category = null;
+      state.program = null;
+      state.q = '';
+      input.value = '';
+      apply();
+    }});
+  }}
   apply();
 }})();
 </script>
@@ -1641,9 +1704,10 @@ def render_about(data: dict) -> str:
     <li>가격은 확인한 날짜와 함께 적고, 정가와 할인가를 구분해 표기합니다.</li>
     <li>방송 화면만으로 브랜드를 단정하기 어려우면 그 사실을 글에 적습니다.</li>
   </ul>
+  <p>이 사이트는 제품을 직접 사서 써 본 후기가 아니라, 방송 회차와 공개된 방송 정리 자료, 브랜드·판매처의 판매 페이지를 대조해 정리합니다. 그래서 표와 글에는 항상 확인 날짜와 출처를 함께 적습니다.</p>
 
   <h2>광고와 제휴</h2>
-  <p>이 사이트는 Google AdSense 광고와 쿠팡 파트너스 등 제휴 링크로 운영됩니다. 제휴 링크를 통해 구매해도 소비자가 내는 금액은 달라지지 않으며, 사이트가 판매처로부터 일정액의 수수료를 받습니다. 제휴 여부와 관계없이 확인된 정보를 같은 기준으로 적습니다.</p>
+  <p>이 사이트는 쿠팡 파트너스 등 제휴 링크로 운영되며, Google AdSense 광고는 게재가 승인되면 함께 표시됩니다. 제휴 링크를 통해 구매해도 소비자가 내는 금액은 달라지지 않으며, 사이트가 판매처로부터 일정액의 수수료를 받습니다. 제휴 여부와 관계없이 확인된 정보를 같은 기준으로 적습니다.</p>
 
   <h2>정보의 한계</h2>
   <p>가격과 재고는 확인 시점({e(site["price_checked"])})의 판매 페이지 기준이며 이후 바뀔 수 있습니다. 제품 사양은 제조사·판매처 표기를 인용한 것이므로, 구매 전 최종 확인은 판매 페이지에서 해 주세요. 방송 화면 캡처는 사용하지 않으며, 제품 사진은 각 브랜드 공식몰과 공식 판매처가 공개한 제품 이미지를 ‘어떤 제품인지’ 보여 주는 목적으로만 씁니다. 이미지의 권리는 각 브랜드에 있고, 권리자의 요청이 있으면 해당 이미지를 바로 내립니다.</p>
@@ -1676,7 +1740,7 @@ def render_privacy(data: dict) -> str:
   <p>이 사이트는 회원가입 기능이 없으며, 이름·전화번호·주민등록번호 같은 개인정보를 직접 수집하지 않습니다. 문의·정정 요청 폼(Google Forms)을 제출하면 작성한 내용과 선택 입력한 연락처가 수집되며, 이는 답변 목적으로만 사용하고 답변이 끝나면 파기합니다. 폼 응답에는 Google의 개인정보처리방침이 함께 적용됩니다.</p>
 
   <h2>2. 쿠키와 제3자 광고</h2>
-  <p>이 사이트는 Google AdSense를 통해 광고를 게재합니다. Google을 포함한 제3자 광고 사업자는 쿠키를 사용해 이용자가 이 사이트나 다른 사이트를 방문한 기록을 바탕으로 광고를 게재할 수 있습니다. Google의 광고 쿠키 사용으로 Google과 파트너가 이용자에게 적합한 광고를 제공합니다. 이용자는 <a href="https://www.google.com/settings/ads" rel="nofollow noopener" target="_blank">Google 광고 설정</a>에서 맞춤 광고를 해제할 수 있고, <a href="https://www.aboutads.info" rel="nofollow noopener" target="_blank">www.aboutads.info</a>에서 제3자 광고 사업자의 쿠키 사용을 거부할 수 있습니다. 방문 통계는 Google Analytics 4로 수집하며 이때에도 쿠키가 사용됩니다. 브라우저에서 쿠키를 차단하면 통계 수집이 제한됩니다.</p>
+  <p>이 사이트는 쿠팡 파트너스 등 제휴 링크로 운영되며, Google AdSense 등 제3자 광고를 게재할 수 있습니다. 광고를 게재할 경우 Google을 포함한 제3자 광고 사업자는 쿠키를 사용해 이용자가 이 사이트나 다른 사이트를 방문한 기록을 바탕으로 광고를 게재할 수 있습니다. Google의 광고 쿠키 사용으로 Google과 파트너가 이용자에게 적합한 광고를 제공합니다. 이용자는 <a href="https://www.google.com/settings/ads" rel="nofollow noopener" target="_blank">Google 광고 설정</a>에서 맞춤 광고를 해제할 수 있고, <a href="https://www.aboutads.info" rel="nofollow noopener" target="_blank">www.aboutads.info</a>에서 제3자 광고 사업자의 쿠키 사용을 거부할 수 있습니다. 방문 통계는 Google Analytics 4로 수집하며 이때에도 쿠키가 사용됩니다. 브라우저에서 쿠키를 차단하면 통계 수집이 제한됩니다.</p>
 
   <h2>3. 제휴 링크</h2>
   <p>이 사이트의 구매 링크에는 쿠팡 파트너스 등 제휴 링크가 포함됩니다. 링크를 통해 구매하면 사이트가 판매처로부터 일정액의 수수료를 받을 수 있으며, 이용자가 지불하는 금액은 달라지지 않습니다. 외부 판매처의 개인정보 처리에는 해당 사이트의 방침이 적용됩니다.</p>
@@ -1760,7 +1824,7 @@ def render_terms(data: dict) -> str:
             ["서비스", "TV·유튜브에 나온 생활·주방·가전·캠핑 제품의 브랜드·가격·대체 제품 정보를 표로 정리해 제공"],
             ["이용 요금", "무료(회원가입 없음)"],
             ["정보 기준일", f'{site["price_checked"]} 판매 페이지 기준, 이후 가격·재고 변동 가능'],
-            ["광고·제휴", "Google AdSense 광고, 쿠팡 파트너스 등 제휴 링크 포함"],
+            ["광고·제휴", "Google AdSense 광고(승인 후 게재), 쿠팡 파트너스 등 제휴 링크 포함"],
             ["문의·정정", "문의·정정 요청 폼(Google Forms)으로 접수"],
         ],
     })
@@ -1788,7 +1852,7 @@ def render_terms(data: dict) -> str:
   <p>사이트의 가격·재고·스펙은 작성 시점에 공개된 판매 페이지와 브랜드 자료를 대조해 적은 값입니다. 확인 날짜를 함께 적고 있으나 상품 가격과 재고는 판매처 사정으로 언제든 바뀝니다. 따라서 사이트의 정보는 구매 판단의 참고 자료이며, 최종 가격·구성·배송 조건은 구매 전 판매처 페이지에서 확인해야 합니다. 방송 화면만으로 브랜드를 단정하기 어려운 경우에는 그 한계를 글에 함께 적습니다.</p>
 
   <h2>4. 제휴 링크와 광고</h2>
-  <p>사이트는 Google AdSense 광고와 쿠팡 파트너스 등 제휴 마케팅으로 운영됩니다. 글 안의 구매 링크 가운데 일부는 제휴 링크이며, 이용자가 그 링크를 통해 구매하면 사이트가 판매처로부터 일정액의 수수료를 받을 수 있습니다. 이때 이용자가 실제로 지불하는 금액은 달라지지 않습니다. 제휴 여부와 관계없이 확인된 정보를 같은 기준으로 적고, 대가를 받고 쓴 글에는 그 사실을 글에 표시합니다.</p>
+  <p>사이트는 쿠팡 파트너스 등 제휴 마케팅으로 운영되며, Google AdSense 광고는 게재가 승인되면 함께 표시됩니다. 글 안의 구매 링크 가운데 일부는 제휴 링크이며, 이용자가 그 링크를 통해 구매하면 사이트가 판매처로부터 일정액의 수수료를 받을 수 있습니다. 이때 이용자가 실제로 지불하는 금액은 달라지지 않습니다. 제휴 여부와 관계없이 확인된 정보를 같은 기준으로 적고, 대가를 받고 쓴 글에는 그 사실을 글에 표시합니다.</p>
 
   <h2>5. 지식재산권과 제품 이미지</h2>
   <p>사이트가 직접 작성한 글과 표의 저작권은 사이트 운영자에게 있습니다. 제품 사진은 각 브랜드와 공식 판매처가 공개한 이미지를 ‘어떤 제품인지’ 보여 주는 목적으로만 사용하며, 이미지의 권리는 각 권리자에게 있습니다. 권리자가 게시 중단을 요청하면 확인 후 해당 이미지나 내용을 지체 없이 내립니다. 요청은 <a href="{e(site["contact_form_url"])}" rel="noopener" target="_blank">문의·정정 요청 폼</a>으로 페이지 주소와 사유를 적어 보내 주세요.</p>

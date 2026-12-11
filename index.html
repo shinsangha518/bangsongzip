@@ -64,8 +64,8 @@
       </div>
       <p class="hero-check">가격 확인일 2026년 12월 11일 · 모든 표에 확인 날짜를 함께 적습니다</p>
       </div>
-      <aside class="hero-pick" aria-label="많이 찾는 아이템">
-        <p class="hero-pick-title">지금 많이 보는 아이템</p>
+      <aside class="hero-pick" aria-label="먼저 둘러볼 만한 아이템">
+        <p class="hero-pick-title">먼저 둘러볼 만한 아이템</p>
         <ol>
           <li><a href="items/vitalplant-rollpan.html"><span class="pick-name">바이탈플랜트 롤팬 뉴오리지널</span><span class="pick-meta">나 혼자 산다 · 109,800원</span></a></li><li><a href="items/altenbach-xcucine-4l.html"><span class="pick-name">알텐바흐 엑스쿠첸 저압냄비 4L</span><span class="pick-meta">나 혼자 산다 · 205,000원</span></a></li><li><a href="items/kapka-mindpop-pan.html"><span class="pick-name">캅카 마인드팝 법랑 냄비</span><span class="pick-meta">나 혼자 산다 · 23,000원대부터</span></a></li>
         </ol>
@@ -337,7 +337,12 @@
           </a>
         </article>
     </div>
-    <p class="empty-state" id="empty-state" hidden>조건에 맞는 아이템이 없습니다. 다른 검색어로 시도해 보세요.</p>
+    <div class="empty-state" id="empty-state" hidden>
+      <p class="empty-title">조건에 맞는 아이템이 없습니다.</p>
+      <p class="empty-help">다른 검색어로 시도하거나, 아래 아이템부터 둘러보세요.</p>
+      <ul class="empty-picks"><li><a href="items/vitalplant-rollpan.html"><strong>바이탈플랜트 롤팬 뉴오리지널</strong><span>나 혼자 산다 · 109,800원</span></a></li><li><a href="items/altenbach-xcucine-4l.html"><strong>알텐바흐 엑스쿠첸 저압냄비 4L</strong><span>나 혼자 산다 · 205,000원</span></a></li><li><a href="items/kapka-mindpop-pan.html"><strong>캅카 마인드팝 법랑 냄비</strong><span>나 혼자 산다 · 23,000원대부터</span></a></li></ul>
+      <button type="button" class="empty-reset" data-empty-reset>전체 아이템 보기</button>
+    </div>
   </section>
 
   <section class="wrap" id="요약표">
@@ -414,7 +419,7 @@
   <div class="wrap footer-grid">
     <div>
       <p class="footer-brand">방송집템</p>
-      <p class="footer-note">방송에 나온 우리 집 생활·주방·가전·캠핑템<br>TV·유튜브에 나온 생활·주방·가전·캠핑템을 직접 확인한 정보로 정리합니다.</p>
+      <p class="footer-note">방송에 나온 우리 집 생활·주방·가전·캠핑템<br>TV·유튜브에 나온 생활·주방·가전·캠핑템을 공개 방송 자료와 판매 페이지 기준으로 정리합니다.</p>
     </div>
     <div>
       <p class="footer-head">안내</p>
@@ -479,6 +484,16 @@
     state.q = input.value.trim().toLowerCase();
     apply();
   });
+  var emptyReset = document.querySelector('[data-empty-reset]');
+  if (emptyReset) {
+    emptyReset.addEventListener('click', function () {
+      state.category = null;
+      state.program = null;
+      state.q = '';
+      input.value = '';
+      apply();
+    });
+  }
   apply();
 })();
 </script>

@@ -101,15 +101,17 @@ python3 tools/ping_indexnow.py             # sitemap.xml 전체 URL 전송
 
 - 모든 페이지: 고유 `title`·`meta description`·`rel=canonical`·OG 태그·`og:image`
 - 구조화 데이터: 홈 `WebSite`+`ItemList`, 아이템 `Product`+`Article`+`BreadcrumbList`+`FAQPage`, 모음 `CollectionPage`+`ItemList`+`BreadcrumbList`+`FAQPage`
-- 아이템 페이지: 제휴 고지(쿠팡 파트너스), 목차, 질문형 h2 + 직답, 실제 `<table>`, 출처 목록, 관련 아이템, 비교표 아래 2버튼 CTA(`원본 가격 보기 (109,800원)` / `약 5만 원 아끼는 대안 보기 (58,650원)`)
+- 아이템 페이지: 첫 구매 CTA **위**의 제휴 고지(쿠팡 파트너스), 목차, 질문형 h2 + 직답, 실제 `<table>`, 출처 목록, 관련 아이템, 비교표 아래 2버튼 CTA(`원본 가격 보기 (109,800원)` / `약 5만 원 아끼는 대안 보기 (58,650원)`)
 - 모든 페이지 목자: 사이트 소개 · 개인정보처리방침 · 이용약관 · 문의하기 (AdSense 심사용 필수 4종)
-- 홈: 검색창·카테고리/프로그램 칩(JS는 필터만 담당, 카드 전체는 HTML에 존재), 전체 요약 표
-- 광고 자리: `.ad-slot` 두 곳 (AdSense 코드 삽입 위치)
+- 홈: 검색창·카테고리/프로그램 칩(JS는 필터만 담당, 카드 전체는 HTML에 존재), 전체 요약 표, 검색 결과 0건일 때 추천 3개가 들어간 빈 상태 안내
+- 아이템 상세: 대표 이미지 `fetchpriority="high"`(모바일 LCP), 모바일(≤720px) 하단 구매 바(`실시간 가격 확인` · `대안 보기` · × 닫기)
+- GA4 클릭 이벤트: `click_original_product` · `click_alternative_product`(assets/cta.js), `click_share`(assets/share.js)
+- 광고 자리: 없음. AdSense 승인 전까지 빈 광고 박스를 두지 않는다
 
 ## 발행 전에 해야 할 일 (사람 손이 필요한 부분)
 
 1. **도메인·호스팅**: `bangsongzip.kr` 연결 후 `projects/bangsongzip/` 전체를 웹 루트에 업로드(또는 Netlify·Cloudflare Pages에 폴더째 배포). `https` 필수. GitHub Pages로 먼저 공개해 둔 상태이며, 도메인을 붙일 때는 저장소 Settings → Pages → Custom domain에 `bangsongzip.kr`을 넣고 가비아 DNS에 CNAME(`shinsangha518.github.io`)을 추가하면 됩니다.
-2. **AdSense**: 사이트 심사 신청 → 승인 후 `build.py`의 `.ad-slot` 두 곳에 광고 단위 코드 삽입, `head_block()`에 애드센스 스크립트와 `ads.txt` 추가. (현재는 광고 코드 없음 — 심사 전 상태로 안전)
+2. **AdSense**: 사이트 심사 신청 → 승인 후 `build.py`의 아이템 페이지 템플릿(본문 위·관련 아이템 위)에 광고 단위 코드를 넣고, `head_block()`에 애드센스 스크립트와 `ads.txt` 추가. (현재는 광고 코드도, 빈 광고 박스도 없음 — 심사 전 상태)
 3. **쿠팡 파트너스**: 가입 후 링크를 실제 제휴 링크(`link.coupang.com/a/...`)로 교체. 현재 `kind: product` 항목은 쿠팡 상품 페이지, `kind: search` 항목은 쿠팡 검색 결과 주소를 그대로 넣어 두었습니다. 간편 링크를 받으면 `data/affiliate-links.json`의 빈 값에 채우고 `python3 tools/apply_affiliate_links.py data/affiliate-links.json` → `python3 build.py` → `python3 tools/check_affiliate_links.py` 순으로 실행하면 `links`가 한 번에 교체·검증됩니다.
 4. **문의 메일**: `data/items.json`의 `contact_email`을 실제 수신 주소로 변경 (현재 `contact@bangsongzip.kr`은 도메인 연결 전 임시값).
 5. **가격 재확인**: 모든 가격은 2026-12-11 확인 기준입니다. 발행 시점에 다시 확인하고 `price_note` 날짜를 갱신하세요.
