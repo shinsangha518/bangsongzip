@@ -80,7 +80,7 @@ python3 tools/verify.py   # 점검 (실패 시 종료 코드 1)
 
 1. **도메인·호스팅**: `bangsongzip.kr` 연결 후 `projects/bangsongzip/` 전체를 웹 루트에 업로드(또는 Netlify·Cloudflare Pages에 폴더째 배포). `https` 필수. GitHub Pages로 먼저 공개해 둔 상태이며, 도메인을 붙일 때는 저장소 Settings → Pages → Custom domain에 `bangsongzip.kr`을 넣고 가비아 DNS에 CNAME(`shinsangha518.github.io`)을 추가하면 됩니다.
 2. **AdSense**: 사이트 심사 신청 → 승인 후 `build.py`의 `.ad-slot` 두 곳에 광고 단위 코드 삽입, `head_block()`에 애드센스 스크립트와 `ads.txt` 추가. (현재는 광고 코드 없음 — 심사 전 상태로 안전)
-3. **쿠팡 파트너스**: 가입 후 링크를 실제 제휴 링크(`link.coupang.com/a/...`)로 교체. 현재 `kind: product` 항목은 쿠팡 상품 페이지, `kind: search` 항목은 쿠팡 검색 결과 주소를 그대로 넣어 두었습니다.
+3. **쿠팡 파트너스**: 가입 후 링크를 실제 제휴 링크(`link.coupang.com/a/...`)로 교체. 현재 `kind: product` 항목은 쿠팡 상품 페이지, `kind: search` 항목은 쿠팡 검색 결과 주소를 그대로 넣어 두었습니다. 간편 링크를 받으면 `data/affiliate-links.json`의 빈 값에 채우고 `python3 tools/apply_affiliate_links.py data/affiliate-links.json` → `python3 build.py` → `python3 tools/check_affiliate_links.py` 순으로 실행하면 `links`가 한 번에 교체·검증됩니다.
 4. **문의 메일**: `data/items.json`의 `contact_email`을 실제 수신 주소로 변경 (현재 `contact@bangsongzip.kr`은 도메인 연결 전 임시값).
 5. **가격 재확인**: 모든 가격은 2026-12-11 확인 기준입니다. 발행 시점에 다시 확인하고 `price_note` 날짜를 갱신하세요.
 6. **네이버 서치어드바이저·구글 서치콘솔**: 사이트 등록 후 `sitemap.xml`·`rss.xml` 제출. 네이버는 RSS 제출도 함께.
