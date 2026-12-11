@@ -2,7 +2,7 @@
 """방송집템 (bangsongzip.kr) 정적 사이트 생성기.
 
 data/items.json 하나만 고치고 `python3 build.py`를 실행하면
-index.html, items/*.html, about/privacy/contact, sitemap.xml, rss.xml,
+index.html, items/*.html, about/privacy/terms/contact, sitemap.xml, rss.xml,
 robots.txt, assets/og-cover.png 가 다시 만들어집니다.
 
 설계 원칙(SEO/GEO):
@@ -174,21 +174,117 @@ def is_comparison_table(item: dict, table: dict) -> bool:
     return bool(alt.get("name")) and alt["name"] in table.get("head", [])
 
 
+def is_sold_out(item: dict) -> bool:
+    """품절 여부 — 데이터의 availability와 가격 표기('품절')를 함께 본다."""
+    if item.get("availability") == "SoldOut":
+        return True
+    return "품절" in f'{item.get("price", "")} {item.get("price_note", "")}'
+
+
+# 품절 페이지의 대표 CTA 문구 — 살 수 있는 대안으로 보낸다.
+SOLD_OUT_HERO_LABEL = "지금 구매 가능한 유사 스펙 대안 보기"
+
+
+def hero_cta(item: dict) -> dict:
+    """가격 박스의 대표 CTA.
+
+    1) 데이터에 hero_cta(문구·링크)가 있으면 그대로 쓴다(품절·비제휴 페이지용).
+    2) 품절인데 대체템 링크가 있으면 그 대체템으로 보낸다.
+    3) 그 밖에는 원래 구매 링크(links[0]).
+    """
+    override = item.get("hero_cta") or {}
+    if override.get("url"):
+        return {"label": override.get("label") or "구매처 확인하기",
+                "url": override["url"], "rel": "nofollow sponsored noopener"}
+    alt = item.get("alternative") or {}
+    if is_sold_out(item) and alt.get("url"):
+        return {"label": SOLD_OUT_HERO_LABEL, "url": alt["url"],
+                "rel": "nofollow sponsored noopener"}
+    primary = item["links"][0]
+    return {"label": primary["label"], "url": primary["url"],
+            "rel": "sponsored nofollow noopener"}
+
+
+def alt_price_value(item: dict) -> int | None:
+    """비교표의 '가격' 행에서 대체템 가격(숫자)만 뽑는다. 표에 없으면 None.
+
+    items.json의 비교표에 이미 적힌 값을 그대로 읽는다(새 가격을 만들지 않는다).
+    """
+    alt = item.get("alternative") or {}
+    name = alt.get("name")
+    if not name:
+        return None
+    for sec in item.get("sections", []):
+        table = sec.get("table") or {}
+        head = table.get("head") or []
+        if name not in head:
+            continue
+        col = head.index(name)
+        for row in table.get("rows", []):
+            if len(row) <= col or row[0].strip() != "가격":
+                continue
+            match = re.search(r"([\d,]+)\s*원", row[col])
+            if match:
+                return int(match.group(1).replace(",", ""))
+    return None
+
+
+def savings_phrase(original: int, alt: int) -> str:
+    """차액을 '약 5만 원' / '약 4천 원'처럼 읽기 쉬운 단위로 줄인다."""
+    diff = original - alt
+    if diff >= 10000:
+        return f"약 {round(diff / 10000):,}만 원"
+    return f"약 {round(diff / 1000):,}천 원"
+
+
 def cta_pair_html(item: dict) -> str:
-    """비교표 바로 아래 2버튼 CTA — 원본 최저가 / 가성비 대체템."""
+    """비교표 바로 아래 2버튼 CTA — 원본 가격 / 절약 금액이 붙은 대체템."""
     alt = item.get("alternative") or {}
     if not alt.get("url") or not item.get("links"):
         return ""
-    primary = item["links"][0]
+    original = item["links"][0]
+    alt_price = alt_price_value(item)
+    alt_price_text = won(alt_price) if alt_price else ""
+    saving = (savings_phrase(item["price_value"], alt_price)
+              if alt_price and item["price_value"] > alt_price else "")
     note = alt.get("note", "")
     note_html = f' {e(note)}' if note else ""
+    lead = f'대체템은 {e(alt["name"])}'
+    if alt_price_text:
+        lead += f"({alt_price_text})"
+
+    if is_sold_out(item):
+        primary = (f'<a class="btn btn-primary" href="{e(alt["url"])}" '
+                   'rel="nofollow sponsored noopener" target="_blank">유사 대안 바로 보기 →</a>')
+        secondary = (f'<a class="btn btn-secondary" href="{e(original["url"])}" '
+                     'rel="nofollow sponsored noopener" target="_blank">'
+                     f'원본 상품 정보 보기 ({e(item["price"])}) →</a>')
+        lead += "으로 지금 구매할 수 있습니다. 원본은 확인 시점 품절입니다."
+        if saving:
+            lead += f" 원본 {e(item['price'])}과 비교해 {saving} 적습니다."
+    else:
+        primary = (f'<a class="btn btn-primary" href="{e(original["url"])}" '
+                   'rel="nofollow sponsored noopener" target="_blank">'
+                   f'원본 가격 보기 ({e(item["price"])}) →</a>')
+        lead += "입니다."
+        if saving:
+            label = f'{saving} 아끼는 대안 보기 ({alt_price_text}) →'
+            lead += f" 원본 {e(item['price'])}과 비교해 {saving} 적습니다."
+        elif alt_price_text:
+            label = f'가성비 대안 보기 ({alt_price_text}) →'
+        else:
+            label = '가성비 대안 보기 →'
+        secondary = (f'<a class="btn btn-secondary" href="{e(alt["url"])}" '
+                     'rel="nofollow sponsored noopener" target="_blank">'
+                     f'{label}</a>')
+
     return f"""
     <div class="action-cta">
       <div class="action-cta-buttons">
-        <a class="btn btn-primary" href="{e(primary["url"])}" rel="nofollow sponsored noopener" target="_blank">원본 제품 최저가 보기 →</a>
-        <a class="btn btn-secondary" href="{e(alt["url"])}" rel="nofollow sponsored noopener" target="_blank">가성비 대체템 보기 →</a>
+        {primary}
+        {secondary}
       </div>
-      <p class="action-cta-note">가성비 대체템은 {e(alt["name"])}입니다.{note_html} 가격·재고는 판매처에서 확인하세요.</p>
+      <p class="action-cta-note">{lead}{note_html} 가격·재고는 판매처에서 확인하세요.</p>
     </div>"""
 
 
@@ -287,6 +383,7 @@ def footer_html(prefix: str, site: dict) -> str:
       <ul>
         <li><a href="{rel("about.html", prefix)}">사이트 소개</a></li>
         <li><a href="{rel("privacy.html", prefix)}">개인정보처리방침</a></li>
+        <li><a href="{rel("terms.html", prefix)}">이용약관</a></li>
         <li><a href="{rel("contact.html", prefix)}">문의하기</a></li>
         <li><a href="{rel("rss.xml", prefix)}">RSS</a></li>
       </ul>
@@ -312,9 +409,12 @@ def render_item(item: dict, data: dict) -> str:
     canonical = f'{site["base_url"]}/items/{item["slug"]}.html'
     others = [x for x in data["items"] if x["slug"] != item["slug"]][:3]
 
+    # JSON-LD offers에는 원본 상품 링크를, 가격 박스 CTA에는 hero_cta(품절 대안 포함)를 쓴다.
     cta_primary = item["links"][0]
-    cta_class = "btn btn-primary"
-    cta_label = cta_primary["label"]
+    cta = hero_cta(item)
+    cta_label = cta["label"]
+    sold_out = is_sold_out(item)
+    price_flag = ' <span class="price-flag">품절</span>' if sold_out else ""
 
     image = item_image(item["slug"])
     image_alt = f'{item["card_name"]} 공식 제품 사진'
@@ -455,10 +555,10 @@ def render_item(item: dict, data: dict) -> str:
       <div class="price-row">
         <div>
           <p class="price-label">확인된 판매가</p>
-          <p class="price-big">{e(item["price"])}</p>
+          <p class="price-big">{e(item["price"])}{price_flag}</p>
           <p class="price-note">{e(item["price_note"])}</p>
         </div>
-        <a class="{cta_class}" href="{e(cta_primary["url"])}" rel="sponsored nofollow noopener" target="_blank">{e(cta_label)} →</a>
+        <a class="btn btn-primary" href="{e(cta["url"])}" rel="{e(cta["rel"])}" target="_blank">{e(cta_label)} →</a>
       </div>
       {SHARE_BAR}
     </header>
@@ -1650,6 +1750,79 @@ def render_contact(data: dict) -> str:
 """
 
 
+def render_terms(data: dict) -> str:
+    site = data["site"]
+    canonical = site["base_url"] + "/terms.html"
+    summary = table_html({
+        "caption": "방송집템 서비스의 성격과 이용 조건을 한 표로 요약했습니다.",
+        "head": ["구분", "내용"],
+        "rows": [
+            ["서비스", "TV·유튜브에 나온 생활·주방·가전·캠핑 제품의 브랜드·가격·대체 제품 정보를 표로 정리해 제공"],
+            ["이용 요금", "무료(회원가입 없음)"],
+            ["정보 기준일", f'{site["price_checked"]} 판매 페이지 기준, 이후 가격·재고 변동 가능'],
+            ["광고·제휴", "Google AdSense 광고, 쿠팡 파트너스 등 제휴 링크 포함"],
+            ["문의·정정", "문의·정정 요청 폼(Google Forms)으로 접수"],
+        ],
+    })
+    return f"""<!DOCTYPE html>
+<html lang="ko">
+<head>
+{head_block(title="이용약관 | 방송집템", description="방송집템 이용약관: 정보 제공 범위와 한계, 제휴·광고 고지, 저작권·이미지 삭제 요청, 이용자 의무를 안내합니다.",
+            canonical=canonical, prefix="", og_image=f'{site["base_url"]}/assets/og-cover.png')}
+</head>
+<body>
+<a class="skip" href="#main">본문으로 바로가기</a>
+{header_html("", "")}
+<main id="main" class="wrap page prose">
+  <h1>이용약관</h1>
+  <p class="lede">시행일: {e(BUILD_STAMP)} · 이 약관은 방송집템({e(site["domain"])})을 이용할 때 적용되는 조건을 정한 것입니다.</p>
+
+  <h2>1. 목적</h2>
+  <p>이 약관은 방송집템(이하 “사이트”)이 제공하는 정보 서비스의 이용 조건과 절차, 사이트와 이용자의 권리·의무를 정하는 데 목적이 있습니다. 사이트에 접속하거나 글을 읽는 것만으로 이 약관에 동의한 것으로 봅니다.</p>
+
+  <h2>2. 서비스의 내용</h2>
+  <p>사이트는 방송과 유튜브에 나온 제품을 정리한 정보 페이지를 무료로 제공합니다. 회원가입이나 로그인은 없으며, 어떤 글도 구매를 강제하지 않습니다.</p>
+  {summary}
+
+  <h2>3. 정보의 성격과 한계</h2>
+  <p>사이트의 가격·재고·스펙은 작성 시점에 공개된 판매 페이지와 브랜드 자료를 대조해 적은 값입니다. 확인 날짜를 함께 적고 있으나 상품 가격과 재고는 판매처 사정으로 언제든 바뀝니다. 따라서 사이트의 정보는 구매 판단의 참고 자료이며, 최종 가격·구성·배송 조건은 구매 전 판매처 페이지에서 확인해야 합니다. 방송 화면만으로 브랜드를 단정하기 어려운 경우에는 그 한계를 글에 함께 적습니다.</p>
+
+  <h2>4. 제휴 링크와 광고</h2>
+  <p>사이트는 Google AdSense 광고와 쿠팡 파트너스 등 제휴 마케팅으로 운영됩니다. 글 안의 구매 링크 가운데 일부는 제휴 링크이며, 이용자가 그 링크를 통해 구매하면 사이트가 판매처로부터 일정액의 수수료를 받을 수 있습니다. 이때 이용자가 실제로 지불하는 금액은 달라지지 않습니다. 제휴 여부와 관계없이 확인된 정보를 같은 기준으로 적고, 대가를 받고 쓴 글에는 그 사실을 글에 표시합니다.</p>
+
+  <h2>5. 지식재산권과 제품 이미지</h2>
+  <p>사이트가 직접 작성한 글과 표의 저작권은 사이트 운영자에게 있습니다. 제품 사진은 각 브랜드와 공식 판매처가 공개한 이미지를 ‘어떤 제품인지’ 보여 주는 목적으로만 사용하며, 이미지의 권리는 각 권리자에게 있습니다. 권리자가 게시 중단을 요청하면 확인 후 해당 이미지나 내용을 지체 없이 내립니다. 요청은 <a href="{e(site["contact_form_url"])}" rel="noopener" target="_blank">문의·정정 요청 폼</a>으로 페이지 주소와 사유를 적어 보내 주세요.</p>
+
+  <h2>6. 이용자의 의무</h2>
+  <ul class="tight">
+    <li>사이트의 글과 표를 인용할 때는 출처(페이지 주소)를 밝혀 주세요.</li>
+    <li>검색엔진의 색인을 위한 크롤링은 허용되지만, 대량으로 긁어 모아 다른 사이트나 서비스에 그대로 옮기는 행위는 금지합니다.</li>
+    <li>사이트의 정보를 근거로 판매처·브랜드에 허위 사실을 주장하거나 분쟁을 일으키는 행위는 금지합니다.</li>
+  </ul>
+
+  <h2>7. 외부 링크와 판매자의 책임</h2>
+  <p>사이트는 판매자가 아닙니다. 제품의 주문·결제·배송·교환·환불은 링크된 판매처(쿠팡, 브랜드 공식몰 등)가 처리하며, 그 과정의 책임은 해당 판매처와 거래 당사자에게 있습니다. 외부 링크로 이동한 뒤의 개인정보 처리에는 그 사이트의 방침이 적용됩니다.</p>
+
+  <h2>8. 개인정보</h2>
+  <p>사이트가 처리하는 개인정보의 범위와 목적은 <a href="privacy.html">개인정보처리방침</a>에 따릅니다. 문의·정정 요청 폼으로 보낸 내용은 답변 목적으로만 사용합니다.</p>
+
+  <h2>9. 면책</h2>
+  <p>사이트는 확인된 자료를 성실히 정리하지만, 정보의 완전성·최신성을 보증하지 않습니다. 사이트의 정보를 참고해 내린 구매·투자 등 결정과 그 결과에 대한 책임은 이용자에게 있습니다. 다만 사이트의 고의나 중대한 과실로 손해가 생긴 경우에는 관련 법령에 따릅니다.</p>
+
+  <h2>10. 약관의 변경</h2>
+  <p>이 약관이 바뀌면 변경 내용과 시행 날짜를 이 페이지에 올립니다. 변경된 약관은 게시한 날부터 적용됩니다.</p>
+
+  <h2>11. 문의처</h2>
+  <p>약관·정보 정정·권리 관련 문의: <a href="{e(site["contact_form_url"])}" rel="noopener" target="_blank">문의·정정 요청 폼</a>(Google Forms). 확인 후 2~3일 안에 답변합니다.</p>
+
+  <p class="backlink"><a href="index.html">← 전체 아이템 보기</a> · <a href="about.html">사이트 소개</a> · <a href="privacy.html">개인정보처리방침</a> · <a href="contact.html">문의하기</a></p>
+</main>
+{footer_html("", site)}
+</body>
+</html>
+"""
+
+
 # --------------------------------------------------------------------------
 # robots / sitemap / rss / og image
 # --------------------------------------------------------------------------
@@ -1708,6 +1881,7 @@ def render_sitemap(data: dict) -> str:
         (site["base_url"] + "/guides/value-alternatives.html", "0.8", "weekly"),
         (site["base_url"] + "/about.html", "0.5", "monthly"),
         (site["base_url"] + "/privacy.html", "0.3", "yearly"),
+        (site["base_url"] + "/terms.html", "0.3", "yearly"),
         (site["base_url"] + "/contact.html", "0.3", "yearly"),
     ]
     urls += [(f'{site["base_url"]}/items/{it["slug"]}.html', "0.9", "weekly") for it in data["items"]]
@@ -1841,13 +2015,14 @@ def main() -> None:
             print("  -", p)
     (ROOT / "about.html").write_text(render_about(data), encoding="utf-8")
     (ROOT / "privacy.html").write_text(render_privacy(data), encoding="utf-8")
+    (ROOT / "terms.html").write_text(render_terms(data), encoding="utf-8")
     (ROOT / "contact.html").write_text(render_contact(data), encoding="utf-8")
     (ROOT / "robots.txt").write_text(render_robots(site), encoding="utf-8")
     (ROOT / "sitemap.xml").write_text(render_sitemap(data), encoding="utf-8")
     (ROOT / "rss.xml").write_text(render_rss(data), encoding="utf-8")
     render_og_cover(data)
 
-    pages = 3 + len(data["items"]) + len(guide_pages)
+    pages = 5 + len(data["items"]) + len(guide_pages)
     print(f"빌드 완료 · 페이지 {pages}개 + sitemap/rss/robots · 아이템 {len(data['items'])}개 · 모음 {len(guide_pages)}개")
 
 

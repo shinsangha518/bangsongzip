@@ -153,6 +153,10 @@ def check_file(path: Path) -> list[str]:
     if "광고 영역" in text and "AdSense" not in raw:
         problems.append(f"{rel}: 광고 표기 확인 필요")
 
+    # 필수 페이지 4종 세트 — 목자에 ‘이용약관’이 모든 페이지에 있어야 한다
+    if 'href="terms.html"' not in raw and 'href="../terms.html"' not in raw:
+        problems.append(f"{rel}: 목자 이용약관 링크 없음")
+
     # 해시 라우팅 금지
     if re.search(r'href="#/', raw):
         problems.append(f"{rel}: 해시 라우팅 발견")
@@ -204,6 +208,44 @@ def main() -> int:
             all_problems.append(f"{rel}: og:image 없음")
         if 'rel="canonical" href="https://bangsongzip.kr/guides/' not in raw:
             all_problems.append(f"{rel}: canonical이 /guides/ 경로가 아님")
+
+    # 이용약관 — 필수 정적 페이지
+    terms = ROOT / "terms.html"
+    if not terms.exists():
+        all_problems.append("terms.html: 파일 없음")
+    else:
+        raw = terms.read_text(encoding="utf-8")
+        title = re.search(r"<title>(.*?)</title>", raw, re.S).group(1)
+        desc = re.search(r'name="description" content="(.*?)"', raw, re.S).group(1)
+        if len(title) > 40:
+            all_problems.append(f"terms.html: title {len(title)}자")
+        if len(desc) > 80:
+            all_problems.append(f"terms.html: description {len(desc)}자")
+        if 'rel="canonical" href="https://bangsongzip.kr/terms.html"' not in raw:
+            all_problems.append("terms.html: canonical이 /terms.html이 아님")
+        if "G-00SNQX49ZQ" not in raw:
+            all_problems.append("terms.html: GA4 태그 없음")
+        if "이용약관" not in raw:
+            all_problems.append("terms.html: 본문 제목 없음")
+
+    # 사이트맵 — 모든 URL이 실제 파일을 가리키는지, 약관 URL 포함 여부
+    sitemap = ROOT / "sitemap.xml"
+    if not sitemap.exists():
+        all_problems.append("sitemap.xml: 파일 없음")
+    else:
+        locs = re.findall(r"<loc>(.*?)</loc>", sitemap.read_text(encoding="utf-8"))
+        if "https://bangsongzip.kr/terms.html" not in locs:
+            all_problems.append("sitemap.xml: terms.html 없음")
+        for loc in locs:
+            path = loc.replace("https://bangsongzip.kr", "")
+            if path in ("", "/"):
+                target = ROOT / "index.html"
+            elif path.endswith("/"):
+                target = ROOT / path.strip("/") / "index.html"
+            else:
+                target = ROOT / path.lstrip("/")
+            if not target.exists():
+                all_problems.append(f"sitemap.xml: 파일 없는 URL {loc}")
 
     for f in files:
         print(f"  ✓ {f.relative_to(ROOT)} ({f.stat().st_size:,} bytes)")
