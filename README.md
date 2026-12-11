@@ -16,6 +16,7 @@ projects/bangsongzip/
 ├── index.html            # 홈: 검색·카테고리/프로그램 필터·카드·요약 표·모음 링크
 ├── about.html            # 사이트 소개 (AdSense 신뢰 페이지)
 ├── privacy.html          # 개인정보처리방침 (쿠키·제3자 광고 고지)
+├── terms.html            # 이용약관 (정보 한계·제휴 고지·이미지 삭제 요청)
 ├── contact.html          # 문의 (AdSense 신뢰 페이지)
 ├── robots.txt            # Yeti·Googlebot·GPTBot·OAI-SearchBot·PerplexityBot·ClaudeBot 허용
 ├── sitemap.xml
@@ -90,6 +91,8 @@ python3 tools/ping_indexnow.py             # sitemap.xml 전체 URL 전송
 | `lede` | h1 바로 아래 **한 문장 직답** |
 | `sections` | `h2`(질문형) + `answer`(한 문장 직답) + `paras`/`bullets`/`table` |
 | `links` | 첫 번째 링크가 대표 CTA. `kind`: `product`(상품 페이지) / `search`(검색 결과) / `retail`(다른 판매처) |
+| `hero_cta` | (선택) 가격 박스 대표 CTA를 문구·링크로 덮어쓴다. 품절·비제휴 상품을 살 수 있는 대안으로 보낼 때 사용 — `label`·`url`·`note` |
+| `alternative` | 비교표의 대체템(`name`·`url`·`note`). 가격은 비교표의 `가격` 행에서 읽어 버튼 문구에 쓴다 |
 | `price_note` | 가격 확인 날짜와 정가·할인가를 반드시 함께 |
 | `evidence` | 근거 자료 링크 (방송 정리 글, 판매처, 제조사) |
 | `faq` | 질문/답 2개 이상 (FAQPage 구조화 데이터로도 출력) |
@@ -98,7 +101,8 @@ python3 tools/ping_indexnow.py             # sitemap.xml 전체 URL 전송
 
 - 모든 페이지: 고유 `title`·`meta description`·`rel=canonical`·OG 태그·`og:image`
 - 구조화 데이터: 홈 `WebSite`+`ItemList`, 아이템 `Product`+`Article`+`BreadcrumbList`+`FAQPage`, 모음 `CollectionPage`+`ItemList`+`BreadcrumbList`+`FAQPage`
-- 아이템 페이지: 제휴 고지(쿠팡 파트너스), 목차, 질문형 h2 + 직답, 실제 `<table>`, 출처 목록, 관련 아이템
+- 아이템 페이지: 제휴 고지(쿠팡 파트너스), 목차, 질문형 h2 + 직답, 실제 `<table>`, 출처 목록, 관련 아이템, 비교표 아래 2버튼 CTA(`원본 가격 보기 (109,800원)` / `약 5만 원 아끼는 대안 보기 (58,650원)`)
+- 모든 페이지 목자: 사이트 소개 · 개인정보처리방침 · 이용약관 · 문의하기 (AdSense 심사용 필수 4종)
 - 홈: 검색창·카테고리/프로그램 칩(JS는 필터만 담당, 카드 전체는 HTML에 존재), 전체 요약 표
 - 광고 자리: `.ad-slot` 두 곳 (AdSense 코드 삽입 위치)
 
@@ -116,7 +120,7 @@ python3 tools/ping_indexnow.py             # sitemap.xml 전체 URL 전송
 - 방송에 나온 제품은 **방송 회차 + 방송 직후 정리 글 + 판매처 모델명**을 대조해 특정했습니다.
 - 확인되지 않은 값은 표에 "확인 필요"로 적었습니다. 예: 알텐바흐 저압 냄비의 식기세척기 사용 여부.
 - 상품 페이지 주소가 확인된 5개 아이템은 실제 쿠팡 상품 URL을, 나머지(캅카·트루쿡)는 쿠팡 **검색** 주소를 넣었습니다. 검색 주소는 같은 검색어로 실제 결과가 나오는 주소이며, 상품 페이지 ID를 확인하면 `links`에서 교체하면 됩니다.
-- 다이소 선글라스·놋향 전골판은 2026-12-11 확인 시점 품절이라 `availability: SoldOut`으로 두고 구매 CTA 대신 검색·공식몰 링크를 씁니다.
+- 다이소 선글라스·놋향 전골판은 2026-12-11 확인 시점 품절이라 `availability: SoldOut`으로 두고, 가격 박스에는 `품절` 배지를 남기면서 대표 CTA는 지금 구매 가능한 쿠팡 대안(`hero_cta`)으로 보냂니다.
 
 ## 미리보기 다시 만들기
 
