@@ -160,12 +160,14 @@ def check_file(path: Path) -> list[str]:
 
 
 def main() -> int:
-    files = sorted(ROOT.glob("*.html")) + sorted((ROOT / "items").glob("*.html"))
+    files = (sorted(ROOT.glob("*.html"))
+             + sorted((ROOT / "items").glob("*.html"))
+             + sorted((ROOT / "guides").glob("*.html")))
     all_problems: list[str] = []
     for f in files:
         all_problems += check_file(f)
 
-    # 메타 길이
+    # 메타 길이 — 아이템
     for f in (ROOT / "items").glob("*.html"):
         raw = f.read_text(encoding="utf-8")
         title = re.search(r"<title>(.*?)</title>", raw, re.S).group(1)
@@ -183,6 +185,25 @@ def main() -> int:
             local = og.group(1).split("/assets/", 1)[1]
             if not (ROOT / "assets" / local).exists():
                 all_problems.append(f"{f.name}: og:image 파일 없음 ({local})")
+
+    # 메타 길이 — 모음 페이지
+    guide_titles: dict[str, str] = {}
+    for f in (ROOT / "guides").glob("*.html"):
+        raw = f.read_text(encoding="utf-8")
+        title = re.search(r"<title>(.*?)</title>", raw, re.S).group(1)
+        desc = re.search(r'name="description" content="(.*?)"', raw, re.S).group(1)
+        rel = f"guides/{f.name}"
+        if len(title) > 40:
+            all_problems.append(f"{rel}: title {len(title)}자")
+        if len(desc) > 80:
+            all_problems.append(f"{rel}: description {len(desc)}자")
+        if title in guide_titles:
+            all_problems.append(f"{rel}: title 중복 ({guide_titles[title]}와 같음)")
+        guide_titles[title] = rel
+        if 'property="og:image"' not in raw:
+            all_problems.append(f"{rel}: og:image 없음")
+        if 'rel="canonical" href="https://bangsongzip.kr/guides/' not in raw:
+            all_problems.append(f"{rel}: canonical이 /guides/ 경로가 아님")
 
     for f in files:
         print(f"  ✓ {f.relative_to(ROOT)} ({f.stat().st_size:,} bytes)")

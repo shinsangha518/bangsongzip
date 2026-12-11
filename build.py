@@ -207,8 +207,9 @@ def head_block(*, title: str, description: str, canonical: str, prefix: str,
 
 
 def header_html(prefix: str, active: str = "") -> str:
-    def nav(href: str, label: str, key: str) -> str:
-        cls = ' class="active"' if active == key else ""
+    def nav(href: str, label: str, key: str, extra: str = "") -> str:
+        classes = " ".join(x for x in [("active" if active == key else ""), extra] if x)
+        cls = f' class="{classes}"' if classes else ""
         return f'<a href="{rel(href, prefix)}"{cls}>{label}</a>'
 
     return f"""<header class="site-header">
@@ -219,7 +220,8 @@ def header_html(prefix: str, active: str = "") -> str:
     </a>
     <nav class="site-nav" aria-label="주요 메뉴">
       {nav("index.html", "전체 아이템", "home")}
-      {nav("index.html#콘텐츠-원칙", "검증 기준", "method")}
+      {nav("guides/", "가이드", "guides")}
+      {nav("index.html#콘텐츠-원칙", "검증 기준", "method", "nav-method")}
       {nav("about.html", "소개", "about")}
       {nav("contact.html", "문의", "contact")}
     </nav>
@@ -605,6 +607,12 @@ def render_index(data: dict) -> str:
     {summary_table}
   </section>
 
+  <section class="wrap" id="모음">
+    <h2 class="section-title">프로그램·비교 모음 <span class="muted">{len(GUIDE_NAV)}개</span></h2>
+    <p class="table-lead">프로그램별로 아이템을 모아 보거나, 고가템과 대체템의 가격 차이를 한 표에서 비교할 수 있습니다. 아래 모음은 아이템 상세 페이지를 프로그램과 가격 두 축으로 다시 묶은 것입니다.</p>
+    <div class="mini-grid">{guide_cards("", data)}</div>
+  </section>
+
   <section class="wrap howto" id="콘텐츠-원칙">
     <h2 class="section-title">이 사이트가 정보를 확인하는 방법</h2>
     <div class="howto-grid">
@@ -688,6 +696,768 @@ def render_index(data: dict) -> str:
 </body>
 </html>
 """
+
+
+# --------------------------------------------------------------------------
+# guide pages — 프로그램·비교 모음 (/guides/)
+# --------------------------------------------------------------------------
+GUIDES_DIR = ROOT / "guides"
+GUIDE_CATEGORY_ORDER = ("주방", "가전", "생활", "캠핑")
+
+# 모음 페이지 목록: (slug, 메뉴 이름, 짧은 설명). 아이템 수는 데이터에서 계산한다.
+GUIDE_NAV = [
+    ("nahonsan", "나 혼자 산다", "김신영·김대호·유리·공명의 주방·가전·캠핑·생활템"),
+    ("jeonchamsi", "전지적 참견 시점", "이영자·박은영·이국주의 가전·주방·캠핑템"),
+    ("choihwajung-youtube", "최화정 유튜브", "힙시트·수세미·캡슐 표백제"),
+    ("value-alternatives", "고가템 vs 대체템", "아이템 가격과 대체템 차액 비교"),
+]
+
+GUIDE_PROGRAMS = {
+    "nahonsan": "나 혼자 산다",
+    "jeonchamsi": "전지적 참견 시점",
+    "choihwajung-youtube": "최화정 유튜브",
+}
+
+# 고가템 → 대체템. alt_price는 각 아이템 상세 페이지에서 확인한 판매가와 같은 값만 쓴다.
+VALUE_PAIRS = [
+    {"high": "nothyang-bangjja-jeongol", "alt": "쿡에버 인덕션 통3중 스텐 사각팬", "alt_price": 52600,
+     "keeps": "전골·불고기를 담아 끓이는 장면, 인덕션 사용, 식기세척기 세척",
+     "loses": "방짜유기 고유의 색과 열전도, 상차림·선물용 가치"},
+    {"high": "cuckoo-lowcarb-rice-cooker", "alt": "쿠쿠 마스터셰프 IH 6인용 (CRP-LHTR0610FGWM)", "alt_price": 349400,
+     "keeps": "6인용 트윈프레셔 취사, 2기압·무압 조리",
+     "loses": "저당 취사(워시다운식, 제조사 표기 약 33%)"},
+    {"high": "altenbach-xcucine-4l", "alt": "쉐프윈 304 통5중 스마트쿡커", "alt_price": 100450,
+     "keeps": "스테인리스 통5중 냄비, 인덕션 사용, 국·찌개 조리",
+     "loses": "저압(압력) 조리 기능과 4L 용량"},
+    {"high": "ninja-crispi-airfryer", "alt": "필립스 1000 시리즈 6.2L 에어프라이어", "alt_price": 72490,
+     "keeps": "에어프라이 조리, 3.8L보다 큰 6.2L 용량",
+     "loses": "유리 용기로 조리 과정을 보는 방식, 용기째 냉장 보관"},
+    {"high": "vitalplant-rollpan", "alt": "트루쿡 세라믹 사각팬 세트", "alt_slug": "truecook-square-pan-set", "alt_price": 58650,
+     "keeps": "삼겹살·볶음밥을 굽는 넓은 조리면, 인덕션·가스 사용",
+     "loses": "모터 회전날개로 고기를 자동으로 뒤집는 기능"},
+    {"high": "claymore-selene-lamp", "alt": "크레모아 울트라미니", "alt_price": 50000,
+     "keeps": "캠핑 랜턴, 최대 800루멘 밝기, 160g 무게",
+     "loses": "유리 갓 디자인과 빛 4가지·브리즈 모드"},
+    {"high": "lecreuset-rectangular-plate", "alt": "프렐류드 네오본 직사각 접시", "alt_price": 6080,
+     "keeps": "26cm대 직사각 접시, 식기세척기 사용",
+     "loses": "스톤웨어 재질과 오븐 사용, 브랜드 색상"},
+    {"high": "truecook-square-pan-set", "alt": "러브쿡 멀티핸들 3종 세트", "alt_price": 34900,
+     "keeps": "사각 냄비·프라이팬·멀티핸들 구성",
+     "loses": "유리뚜껑·실리콘 뚜껑 구성과 마감"},
+    {"high": "fiego-hipseat", "alt": "케라타 Hip Go 폴더블 힙시트", "alt_price": 38800,
+     "keeps": "허리 부담을 줄이는 힙시트 착용",
+     "loses": "순면 100% 소재와 최대 20kg 허용 무게(케라타 15kg)"},
+    {"high": "juko-egg-cooker", "alt": "보급형 7구 계란찜기", "alt_price": 7900,
+     "keeps": "계란찜·삶은 달걀 조리",
+     "loses": "스테인리스 2단 트레이 구성"},
+    {"high": "scrubdaddy-mommy", "alt": "스크럽대디 스펀지 대디 4종", "alt_price": 7830,
+     "keeps": "설거지용 수세미, 1개당 1,958원",
+     "loses": "꽃 모양 곡면 세척 설계"},
+    {"high": "lavikit-soktubl-capsule", "alt": "쉬슬러 울트라 액티브 100개입", "alt_price": 8670,
+     "keeps": "캡슐 한 알로 세탁",
+     "loses": "표백·때 제거 목적(쉬슬러는 세탁 세제)"},
+]
+
+# 더 싼 대체템이 확인되지 않은 아이템
+VALUE_NO_ALT = {
+    "kovea-xon-burner": "확인된 더 싼 대체템 없음",
+    "kapka-mindpop-pan": "2만 원대 — 자체가 최저가",
+    "comet-yangen-pot": "인덕션용 20cm 냄비 16,080원(더 비쌈)",
+    "daiso-cateye-sunglasses": "확인된 더 싼 대체템 없음",
+}
+
+
+def program_items(data: dict, program: str) -> list[dict]:
+    """한 프로그램의 아이템을 확인 가격이 높은 순서로 돌려준다."""
+    return sorted((it for it in data["items"] if it["program"] == program),
+                  key=lambda it: it["price_value"], reverse=True)
+
+
+def guide_count(slug: str, data: dict) -> int:
+    program = GUIDE_PROGRAMS.get(slug)
+    if program:
+        return sum(1 for it in data["items"] if it["program"] == program)
+    return len(data["items"])
+
+
+def category_phrase(items: list[dict]) -> str:
+    counts = {c: sum(1 for it in items if it["category"] == c) for c in GUIDE_CATEGORY_ORDER}
+    return ", ".join(f"{c} {n}개" for c, n in counts.items() if n)
+
+
+def person_phrase(items: list[dict]) -> str:
+    order: list[str] = []
+    for it in items:
+        if it["person"] not in order:
+            order.append(it["person"])
+    return ", ".join(f'{p} {sum(1 for it in items if it["person"] == p)}개' for p in order)
+
+
+def price_range(items: list[dict]) -> str:
+    return f'{min(it["price_value"] for it in items):,}원부터 {max(it["price_value"] for it in items):,}원까지'
+
+
+def short(text: str, limit: int = 140) -> str:
+    """설명문을 문장 경계에서 줄인다(숫자 중간에서 끊기지 않게)."""
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    head = text[:limit]
+    cut = max(head.rfind("다. "), head.rfind(". "))
+    if cut >= limit * 0.4:
+        return head[:cut + 1]
+    cut = head.rfind(" ")
+    return (head[:cut] if cut > 0 else head).rstrip() + "…"
+
+
+def grid_table(caption: str, head: list[str], rows: list[list[str]], *, cls: str = "guide-table") -> str:
+    """셀에 링크 같은 HTML을 그대로 넣는 표. head·caption은 텍스트로 escape한다."""
+    thead = "".join(f'<th scope="col">{e(h)}</th>' for h in head)
+    body_rows = []
+    for row in rows:
+        cells = []
+        for i, cell in enumerate(row):
+            if i == 0:
+                cells.append(f'<th scope="row">{cell}</th>')
+            else:
+                cells.append(f"<td>{cell}</td>")
+        body_rows.append("<tr>" + "".join(cells) + "</tr>")
+    return f"""
+    <figure class="data-figure {cls}">
+      <figcaption>{e(caption)}</figcaption>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>{thead}</tr></thead>
+          <tbody>{''.join(body_rows)}</tbody>
+        </table>
+      </div>
+    </figure>"""
+
+
+def guide_item_table(items: list[dict], *, prefix: str, caption: str) -> str:
+    rows = []
+    for it in items:
+        rows.append([
+            f'<a href="{prefix}items/{it["slug"]}.html">{e(it["card_name"])}</a>',
+            e(it["person"]),
+            e(it["episode"]),
+            e(it["category"]),
+            e(it["price"]),
+        ])
+    return grid_table(caption, ["아이템", "출연자", "방송", "카테고리", "확인 가격"], rows)
+
+
+def guide_item_details(items: list[dict], *, prefix: str) -> str:
+    blocks = []
+    for it in items:
+        blocks.append(
+            f'      <h3><a href="{prefix}items/{it["slug"]}.html">{e(it["card_name"])}</a></h3>\n'
+            f'      <p>{e(it["card_summary"])}</p>\n'
+            f'      <p>{e(short(it["price_note"]))}</p>\n'
+            f'      <p class="meta">확인 가격 {e(it["price"])} · {e(it["person"])} · {e(it["episode"])}</p>'
+        )
+    return "\n".join(blocks)
+
+
+def same_episode_notes(items: list[dict]) -> str:
+    """같은 방송 회차에서 두 개 이상 나온 아이템을 짚어 준다."""
+    groups: dict[str, list[str]] = {}
+    for it in items:
+        groups.setdefault(it["episode"], []).append(it["card_name"])
+    rows = [f"<li>{e(epi)} — {e(', '.join(names))}</li>"
+            for epi, names in groups.items() if len(names) > 1]
+    if not rows:
+        return ""
+    return ('<p>같은 방송 회차에서 두 개 이상 나온 아이템도 있습니다.</p>'
+            f'<ul class="tight">{"".join(rows)}</ul>')
+
+
+def guide_toc(entries: list[tuple[str, str]]) -> str:
+    rows = "".join(f'<li><a href="#{anchor}">{e(label)}</a></li>' for anchor, label in entries)
+    return ('<nav class="toc" aria-labelledby="toc-title"><p id="toc-title">이 페이지에서 확인할 내용</p>'
+            f"<ol>{rows}</ol></nav>")
+
+
+def guide_cards(prefix: str, data: dict, *, flat: bool = False) -> str:
+    cards = []
+    for slug, nav, blurb in GUIDE_NAV:
+        href = f"{slug}.html" if flat else f"{prefix}guides/{slug}.html"
+        cards.append(
+            f'<a class="mini-card" href="{href}">\n'
+            f'              <span class="badge badge-soft">모음</span>\n'
+            f'              <strong>{e(nav)}</strong>\n'
+            f'              <span class="mini-price">{e(blurb)} · {guide_count(slug, data)}개</span>\n'
+            f'            </a>'
+        )
+    return "".join(cards)
+
+
+def guide_related(current: str, *, prefix: str) -> str:
+    cards = []
+    for slug, nav, blurb in GUIDE_NAV:
+        if slug == current:
+            continue
+        cards.append(
+            f'<a class="mini-card" href="{prefix}guides/{slug}.html">\n'
+            f'              <span class="badge badge-soft">모음</span>\n'
+            f'              <strong>{e(nav)}</strong>\n'
+            f'              <span class="mini-price">{e(blurb)}</span>\n'
+            f'            </a>'
+        )
+    cards.append(
+        f'<a class="mini-card" href="{prefix}index.html">\n'
+        f'              <span class="badge badge-soft">전체</span>\n'
+        f'              <strong>전체 아이템 목록</strong>\n'
+        f'              <span class="mini-price">프로그램·카테고리 필터로 찾기</span>\n'
+        f'            </a>'
+    )
+    return ('<section class="related"><h2>다른 모음도 확인해 보세요</h2>'
+            f'<div class="mini-grid">{"".join(cards)}</div></section>')
+
+
+def guide_ld(*, site: dict, canonical: str, title: str, description: str,
+             items: list[dict], faq: list[dict]) -> list[dict]:
+    collection = {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        "name": title,
+        "description": description,
+        "url": canonical,
+        "inLanguage": "ko-KR",
+        "isPartOf": {"@type": "WebSite", "name": site["name"], "url": site["base_url"] + "/"},
+        "mainEntity": {
+            "@type": "ItemList",
+            "numberOfItems": len(items),
+            "itemListElement": [
+                {"@type": "ListItem", "position": i + 1, "name": it["card_name"],
+                 "url": f'{site["base_url"]}/items/{it["slug"]}.html'}
+                for i, it in enumerate(items)
+            ],
+        },
+    }
+    breadcrumb = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "방송집템", "item": site["base_url"] + "/"},
+            {"@type": "ListItem", "position": 2, "name": "프로그램·비교 모음",
+             "item": site["base_url"] + "/guides/"},
+            {"@type": "ListItem", "position": 3, "name": title, "item": canonical},
+        ],
+    }
+    faq_ld = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {"@type": "Question", "name": qa["q"],
+             "acceptedAnswer": {"@type": "Answer", "text": qa["a"]}}
+            for qa in faq
+        ],
+    }
+    return [collection, breadcrumb, faq_ld]
+
+
+def render_guide(*, slug: str, data: dict, title: str, description: str, h1: str,
+                 badges: str, lede: str, intro: str, lead_q: str, lead_answer: str,
+                 toc: list[tuple[str, str]], sections: list[tuple[str, str, str]],
+                 faq: list[dict], items: list[dict]) -> str:
+    site = data["site"]
+    prefix = "../"
+    canonical = f'{site["base_url"]}/guides/{slug}.html'
+    extra_ld = "\n".join(jsonld_script(x) for x in guide_ld(
+        site=site, canonical=canonical, title=title, description=description, items=items, faq=faq))
+    section_html = "\n".join(
+        f'      <section class="content-block" id="{anchor}">\n'
+        f'        <h2>{e(heading)}</h2>\n'
+        f'        {inner}\n'
+        f'      </section>'
+        for anchor, heading, inner in sections
+    )
+    disclosure = (
+        '<aside class="disclosure" role="note"><strong>가격 고지</strong>'
+        f'<p>이 페이지의 가격은 {e(site["price_checked"])} 판매 페이지 기준이며 판매처 사정에 따라 달라집니다. '
+        '아이템 상세 페이지의 구매 링크는 쿠팡 파트너스 등 제휴 링크를 포함하며, '
+        '링크를 통해 구매해도 소비자가 내는 금액은 달라지지 않습니다.</p></aside>'
+    )
+    return f"""<!DOCTYPE html>
+<html lang="ko">
+<head>
+{head_block(title=title, description=description, canonical=canonical, prefix=prefix,
+            og_type="website", extra_ld=extra_ld,
+            og_image=f'{site["base_url"]}/assets/og-cover.png',
+            og_image_alt="방송집템 프로그램·비교 모음")}
+</head>
+<body>
+<a class="skip" href="#main">본문으로 바로가기</a>
+{header_html(prefix, "guides")}
+
+<main id="main" class="wrap page">
+  <nav class="breadcrumb" aria-label="현재 위치">
+    <a href="../index.html">전체 아이템</a>
+    <span aria-hidden="true">›</span>
+    <a href="../guides/">프로그램·비교 모음</a>
+    <span aria-hidden="true">›</span>
+    <span aria-current="page">{e(h1)}</span>
+  </nav>
+
+  <article>
+    <header class="item-head">
+      <div class="badges">{badges}</div>
+      <h1>{e(h1)}</h1>
+      <p class="lede">{e(lede)}</p>
+    </header>
+
+    {disclosure}
+
+    {guide_toc(toc)}
+
+    <div class="article-body">
+      <section class="content-block" id="요약">
+        <h2>{e(lead_q)}</h2>
+        <p class="direct-answer">{e(lead_answer)}</p>
+        <p>{e(intro)}</p>
+      </section>
+{section_html}
+
+      <section class="content-block" id="faq">
+        <h2>자주 묻는 질문</h2>
+        {faq_html(faq)}
+      </section>
+    </div>
+  </article>
+
+  {guide_related(slug, prefix=prefix)}
+</main>
+
+{footer_html(prefix, site)}
+</body>
+</html>
+"""
+
+
+def render_guide_hub(data: dict) -> str:
+    site = data["site"]
+    total = len(data["items"])
+    canonical = f'{site["base_url"]}/guides/'
+    title = "프로그램·비교 모음 | 방송집템"
+    description = "나 혼자 산다·전지적 참견 시점·최화정 유튜브 아이템을 프로그램별로, 고가템과 대체템으로 묶어 정리한 모음입니다."
+    rows = []
+    for slug, nav, blurb in GUIDE_NAV:
+        rows.append([f'<a href="{slug}.html">{e(nav)}</a>', e(blurb), f"{guide_count(slug, data)}개"])
+    table = grid_table(
+        f"방송집템의 모음 페이지 {len(GUIDE_NAV)}개와 각 페이지에서 다루는 아이템 수입니다.",
+        ["모음", "다루는 내용", "아이템 수"], rows)
+    faq = [
+        {"q": "모음 페이지와 아이템 상세 페이지는 무엇이 다른가요?",
+         "a": "상세 페이지는 제품 하나의 스펙·가격·구매평·대체템을 정리하고, 모음 페이지는 프로그램이나 가격 축으로 여러 아이템을 한 표에 모아 비교합니다."},
+        {"q": "아이템이 추가되면 모음 페이지도 바뀌나요?",
+         "a": "네. 아이템 데이터를 고쳐 사이트를 다시 만들면 이 모음 페이지의 표와 링크, 사이트맵이 함께 갱신됩니다."},
+        {"q": "모음 페이지가 없는 프로그램도 있나요?",
+         "a": "편스토랑은 아이템이 1개(놋향 방짜유기 전골판)뿐이라 별도 페이지 대신 '고가템 vs 대체템' 비교표에 넣었습니다. 아이템이 더 모이면 프로그램별 페이지로 만듭니다."},
+    ]
+    extra_ld = "\n".join(jsonld_script(x) for x in guide_ld(
+        site=site, canonical=canonical, title=title, description=description,
+        items=data["items"], faq=faq))
+    return f"""<!DOCTYPE html>
+<html lang="ko">
+<head>
+{head_block(title=title, description=description, canonical=canonical, prefix="../",
+            extra_ld=extra_ld, og_image=f'{site["base_url"]}/assets/og-cover.png',
+            og_image_alt="방송집템 프로그램·비교 모음")}
+</head>
+<body>
+<a class="skip" href="#main">본문으로 바로가기</a>
+{header_html("../", "guides")}
+
+<main id="main" class="wrap page">
+  <nav class="breadcrumb" aria-label="현재 위치">
+    <a href="../index.html">전체 아이템</a>
+    <span aria-hidden="true">›</span>
+    <span aria-current="page">프로그램·비교 모음</span>
+  </nav>
+
+  <article>
+    <header class="item-head">
+      <div class="badges">
+        <span class="badge">모음</span>
+        <span class="badge badge-soft">프로그램 {len(GUIDE_PROGRAMS)}개</span>
+        <span class="badge badge-soft">아이템 {total}개</span>
+      </div>
+      <h1>프로그램·비교 모음</h1>
+      <p class="lede">프로그램별로 아이템을 모아 보고, 고가템과 대체템의 가격 차이를 한 표에서 비교할 수 있게 정리했습니다.</p>
+    </header>
+
+    <aside class="disclosure" role="note"><strong>가격 고지</strong>
+      <p>모든 모음의 가격은 {e(site["price_checked"])} 판매 페이지 기준입니다. 아이템 상세 페이지의 구매 링크는 쿠팡 파트너스 등 제휴 링크를 포함합니다.</p>
+    </aside>
+
+    {guide_toc([("모음표", "모음 페이지 목록"), ("프로그램별", "프로그램별 모음"), ("비교", "고가템 vs 대체템"), ("쓰는법", "읽는 순서"), ("faq", "자주 묻는 질문")])}
+
+    <div class="article-body">
+      <section class="content-block" id="요약">
+        <h2>모음 페이지에는 무엇이 있나?</h2>
+        <p class="direct-answer">프로그램별 모음 {len(GUIDE_PROGRAMS)}개와 가격 비교 1개, 모두 {len(GUIDE_NAV)}개입니다. 아이템 상세 페이지 {total}개를 프로그램과 가격 두 축으로 다시 묶었습니다.</p>
+        <p>아이템 상세 페이지는 제품 하나를 깊게 보고, 모음 페이지는 여러 제품을 같은 기준으로 나란히 봅니다. 방송을 보다가 궁금해진 제품이 어느 페이지에 있는지 모를 때는 프로그램별 모음에서 회차와 출연자를 찾고, 가격이 부담스러우면 비교표에서 대체템을 함께 확인하는 순서가 빠릅니다.</p>
+      </section>
+
+      <section class="content-block" id="모음표">
+        <h2>모음 페이지 목록</h2>
+        <p>아래 표는 모음 페이지마다 다루는 프로그램·아이템과 아이템 수를 정리한 것입니다. 모음 이름을 누르면 해당 페이지로 이동합니다.</p>
+        {table}
+      </section>
+
+      <section class="content-block" id="프로그램별">
+        <h2>프로그램별 모음</h2>
+        <p class="direct-answer">TV 예능 2개(나 혼자 산다·전지적 참견 시점)와 유튜브 채널 1개(최화정 유튜브)를 프로그램 단위로 묶었습니다.</p>
+        <p>프로그램별 페이지에서는 출연자가 쓴 제품의 방송 회차, 확인 가격, 카테고리별 선택 기준을 한 표에서 보고, 아이템별로 무엇이 화제였는지 짧게 확인할 수 있습니다. 방송 한 회에서 두 제품이 함께 나온 경우도 표시해 두었습니다.</p>
+        <div class="mini-grid">{guide_cards("", data, flat=True)}</div>
+      </section>
+
+      <section class="content-block" id="비교">
+        <h2>고가템 vs 대체템</h2>
+        <p class="direct-answer">{total}개 아이템을 확인 가격 순서로 세우고, 같은 장면을 더 싸게 만드는 대체템이 있는지 함께 적었습니다.</p>
+        <p>대체템은 같은 제품의 가격 대체품이 아니라 용도가 겹치는 다른 제품입니다. 그래서 비교표에는 '무엇이 대체되고 무엇이 대체되지 않는지'를 같이 적었습니다. 대체템이 확인되지 않은 제품은 그 사실을 그대로 표시했습니다.</p>
+        <p><a class="btn btn-primary" href="value-alternatives.html">가격 비교표 보기 →</a></p>
+      </section>
+
+      <section class="content-block" id="쓰는법">
+        <h2>모음 페이지를 쓰는 순서</h2>
+        <ol class="tight">
+          <li><strong>프로그램을 고릅니다.</strong> 방송 이름을 알고 있으면 프로그램별 모음이 가장 빠릅니다.</li>
+          <li><strong>표에서 회차와 가격을 확인합니다.</strong> 같은 제품이라도 색상·용량·구성이 다르면 가격이 달라집니다.</li>
+          <li><strong>상세 페이지에서 스펙과 구매평을 봅니다.</strong> 표에는 가격과 한 줄 설명만 있습니다.</li>
+          <li><strong>대체템과 비교합니다.</strong> 기능을 포기해도 되는지, 아니면 원제품이어야 하는지 판단합니다.</li>
+        </ol>
+      </section>
+
+      <section class="content-block" id="faq">
+        <h2>자주 묻는 질문</h2>
+        {faq_html(faq)}
+      </section>
+    </div>
+  </article>
+
+  <section class="related"><h2>전체 아이템 보기</h2><div class="mini-grid">
+    <a class="mini-card" href="../index.html"><span class="badge badge-soft">전체</span><strong>전체 아이템 {total}개</strong><span class="mini-price">프로그램·카테고리 필터와 검색</span></a>
+  </div></section>
+</main>
+
+{footer_html("../", site)}
+</body>
+</html>
+"""
+
+
+def render_guide_nahonsan(data: dict) -> str:
+    items = program_items(data, "나 혼자 산다")
+    site = data["site"]
+    n = len(items)
+    under = sum(1 for it in items if it["price_value"] <= 100000)
+    names = "·".join(dict.fromkeys(it["person"] for it in items))
+    crit_text = {
+        "주방": "인덕션·가스 등 집 열원 지원 여부, 지름과 용량, 법랑·코팅 관리 방식",
+        "가전": "인원수(6인용 등)와 조리 기능, 설치 공간과 무게",
+        "생활": "오븐·식기세척기 사용 가능 여부, 보관 공간",
+        "캠핑": "밝기(루멘)와 무게, 충전 방식",
+    }
+    crit_rows = [[c, f'{sum(1 for it in items if it["category"] == c)}개', crit_text[c]]
+                 for c in GUIDE_CATEGORY_ORDER if any(it["category"] == c for it in items)]
+    sections = [
+        ("표", "나 혼자 산다 아이템 한눈에 보기",
+         f'<p>아래 표는 이 프로그램에 나온 {n}개 아이템을 확인 가격이 높은 순서로 정리한 것입니다. '
+         f'가격은 {e(site["price_checked"])} 판매 페이지 기준입니다.</p>'
+         + same_episode_notes(items)
+         + guide_item_table(items, prefix="../",
+                            caption=f"나 혼자 산다에 나온 아이템 {n}개의 출연자·방송 회차·카테고리·확인 가격입니다.")),
+        ("아이템", "아이템별로 무엇이 화제였나",
+         '<p>각 아이템이 방송에서 어떤 장면으로 소개됐고, 지금 확인되는 판매가와 구성이 어떻게 되는지 짧게 정리했습니다. '
+         '제품명을 누르면 스펙·구매평·대체템까지 정리한 상세 페이지로 이동합니다.</p>'
+         + guide_item_details(items, prefix="../")),
+        ("기준", "카테고리별로 무엇을 확인하고 고르나",
+         '<p>같은 프로그램 아이템이라도 카테고리마다 먼저 볼 지점이 다릅니다. 아래 표는 이 페이지에 모인 아이템을 기준으로 정리한 것입니다.</p>'
+         + grid_table("나 혼자 산다 아이템을 카테고리별로 고를 때 확인할 항목입니다.",
+                      ["카테고리", "아이템 수", "고를 때 확인할 점"], crit_rows)),
+        ("대체템", "같은 장면을 더 싸게 만들려면",
+         '<p>대체 제품과의 차액이 큰 아이템부터 보겠습니다. 알텐바흐 엑스쿠첸 저압냄비(205,000원)는 저압 조리 기능을 포기하면 절반 가격대 스테인리스 냄비로 바꿀 수 있고, '
+         '바이탈플랜트 롤팬(109,800원)은 트루쿡 세라믹 사각팬 세트(58,650원)로 5만 원가량 줄어듭니다. 다만 롤팬의 자동 뒤집기 기능은 대체 제품에 없습니다.</p>'
+         '<p>쿠쿠 저당 밥솥(419,000원)은 같은 브랜드의 저당 기능 없는 6인용 모델이 349,400원이라 차이가 7만 원가량입니다. '
+         '저당 취사를 매일 쓰지 않는다면 이 차이를 기준으로 고를 수 있습니다.</p>'
+         f'<p>아이템 {len(data["items"])}개 전체의 대체템 차액은 '
+         '<a href="../guides/value-alternatives.html">고가템 vs 대체템 비교표</a>에 모았습니다.</p>'),
+    ]
+    faq = [
+        {"q": "나 혼자 산다에 나온 냄비는 모두 같은 브랜드인가요?",
+         "a": "아니요. 바이탈플랜트 롤팬, 알텐바흐 엑스쿠첸, 캅카 마인드팝, 코멧 양은냄비까지 서로 다른 브랜드입니다. 회차와 장면이 다르므로 표의 방송 열을 함께 확인하세요."},
+        {"q": "방송에 나온 가격 그대로 살 수 있나요?",
+         f"a": f"대부분 아닙니다. 방송 직후에는 품절과 가격 변동이 크고, 이 페이지의 가격은 {site['price_checked']} 판매 페이지 기준입니다. 쿠폰과 카드 할인에 따라 실제 결제액은 달라집니다."},
+        {"q": "이 프로그램 아이템만 모아 보려면?",
+         "a": "이 페이지가 그 목록입니다. 전체 아이템 화면에서 '나 혼자 산다' 칩을 눌러도 같은 목록을 볼 수 있습니다."},
+        {"q": "가격이 낮은 것부터 보려면?",
+         "a": "아이템 상세 페이지에는 대체템과의 차액이 함께 적혀 있습니다. 먼저 예산을 정하고, 표에서 가격이 낮은 쪽부터 상세 페이지를 확인하는 편이 빠릅니다."},
+    ]
+    badges = (f'<span class="badge">모음</span><span class="badge badge-soft">나 혼자 산다</span>'
+              f'<span class="badge badge-soft">아이템 {n}개</span>')
+    return render_guide(
+        slug="nahonsan", data=data,
+        title="나 혼자 산다 출연진 주방·가전·캠핑템 총정리",
+        description=f"나 혼자 산다에 나온 {names}의 주방·가전·캠핑·생활템 {n}개를 방송 회차·가격과 함께 비교합니다.",
+        h1=f"나 혼자 산다에 나온 주방·가전·캠핑템 {n}개 총정리",
+        badges=badges,
+        lede=f"{names}의 주방·가전·생활·캠핑 아이템 {n}개를 방송 회차와 확인 가격, 상세 페이지 링크로 묶었습니다.",
+        intro=f"가격대는 {price_range(items)}이고, 10만 원 이하가 {under}개입니다.",
+        lead_q="나 혼자 산다에 나온 주방·가전템은 무엇이 있나?",
+        lead_answer=f"{n}개입니다. {category_phrase(items)}이고, 출연자별로는 {person_phrase(items)}입니다.",
+        toc=[("요약", "한 줄 요약"), ("표", "아이템 표"), ("아이템", "아이템별 정리"),
+             ("기준", "고르는 기준"), ("대체템", "대체템"), ("faq", "자주 묻는 질문")],
+        sections=sections, faq=faq, items=items)
+
+
+def render_guide_jeonchamsi(data: dict) -> str:
+    items = program_items(data, "전지적 참견 시점")
+    site = data["site"]
+    n = len(items)
+    under = sum(1 for it in items if it["price_value"] <= 100000)
+    names = "·".join(dict.fromkeys(it["person"] for it in items))
+    crit_text = {
+        "가전": "용량과 조리 모드, 유리 용기 등 세척 방식, 설치 공간",
+        "주방": "구성품(팬·냄비·뚜껑)과 열원 지원, 코팅 관리",
+        "캠핑": "화력과 무게, 가스 용량, 실내 사용 가능 여부",
+        "생활": "사용 개월 수와 허용 무게, 세탁 방식",
+    }
+    crit_rows = [[c, f'{sum(1 for it in items if it["category"] == c)}개', crit_text[c]]
+                 for c in GUIDE_CATEGORY_ORDER if any(it["category"] == c for it in items)]
+    sections = [
+        ("표", "전지적 참견 시점 아이템 한눈에 보기",
+         f'<p>아래 표는 이 프로그램에 나온 {n}개 아이템을 확인 가격이 높은 순서로 정리한 것입니다. '
+         f'가격은 {e(site["price_checked"])} 판매 페이지 기준입니다.</p>'
+         + same_episode_notes(items)
+         + guide_item_table(items, prefix="../",
+                            caption=f"전지적 참견 시점에 나온 아이템 {n}개의 출연자·방송 회차·카테고리·확인 가격입니다.")),
+        ("아이템", "아이템별로 무엇이 화제였나",
+         '<p>방송에서 어떤 장면에 나왔는지, 지금 확인되는 가격과 구성은 어떤지 짧게 정리했습니다. 제품명을 누르면 상세 페이지로 이동합니다.</p>'
+         + guide_item_details(items, prefix="../")),
+        ("기준", "카테고리별로 무엇을 확인하고 고르나",
+         '<p>이 프로그램 아이템은 가전 비중이 높습니다. 가전은 용량과 세척 방식, 캠핑은 화력과 무게를 먼저 봅니다.</p>'
+         + grid_table("전지적 참견 시점 아이템을 카테고리별로 고를 때 확인할 항목입니다.",
+                      ["카테고리", "아이템 수", "고를 때 확인할 점"], crit_rows)),
+        ("대체템", "같은 장면을 더 싸게 만들려면",
+         '<p>닌자 크리스피(159,230원)는 필립스 1000 시리즈 6.2L(72,490원)로 바꾸면 8만 6천 원가량 줄지만, 유리 용기로 조리 과정을 보는 방식은 포기해야 합니다.</p>'
+         '<p>트루쿡 사각팬 세트(58,650원)는 러브쿡 멀티핸들 3종 세트(34,900원)로, 주코 계란찜기(34,500원)는 보급형 7구 계란찜기(7,900원)로 낮출 수 있습니다. '
+         '코베아 엑스온 버너는 같은 용도의 더 싼 대체 제품이 확인되지 않았습니다.</p>'
+         '<p>아이템 전체의 대체템 차액은 <a href="../guides/value-alternatives.html">고가템 vs 대체템 비교표</a>에 모았습니다.</p>'),
+    ]
+    faq = [
+        {"q": "전지적 참견 시점 403회에 나온 팬과 버너는 같은 회차인가요?",
+         "a": "네. 트루쿡 세라믹 사각팬 세트와 코베아 엑스온 버너 모두 403회(2026년 6월 20일 방송)에서 박은영 셰프가 사용한 것으로 정리됐습니다."},
+        {"q": "유리 용기 에어프라이어가 바스켓형보다 좋은가요?",
+         "a": "조리 과정이 보이고 용기째 냉장 보관할 수 있는 점이 장점이지만, 바스켓형보다 무겁고 가격이 높습니다. 필립스 1000 시리즈 6.2L가 72,490원으로 닌자 크리스피의 절반 이하입니다."},
+        {"q": "가격이 글과 다를 수 있나요?",
+         f"a": f"네. 이 페이지의 가격은 {site['price_checked']} 판매 페이지 기준입니다. 방송 직후에는 품절과 가격 변동이 흔하므로 구매 전 판매처에서 최종 금액을 확인하세요."},
+    ]
+    badges = (f'<span class="badge">모음</span><span class="badge badge-soft">전지적 참견 시점</span>'
+              f'<span class="badge badge-soft">아이템 {n}개</span>')
+    return render_guide(
+        slug="jeonchamsi", data=data,
+        title="전지적 참견 시점 화제 주방·가전·캠핑템 정리",
+        description=f"전지적 참견 시점 400·403회에 나온 {names}의 가전·주방·캠핑템 {n}개를 가격·스펙과 함께 정리했습니다.",
+        h1=f"전지적 참견 시점에 나온 주방·가전·캠핑템 {n}개",
+        badges=badges,
+        lede=f"이영자의 에어프라이어, 박은영 셰프의 사각팬과 버너, 이국주의 계란찜기까지. {names}의 아이템 {n}개를 모았습니다.",
+        intro=f"가격대는 {price_range(items)}이고, 10만 원 이하가 {under}개입니다.",
+        lead_q="전지적 참견 시점에 나온 아이템은 무엇이 있나?",
+        lead_answer=f"{n}개입니다. {category_phrase(items)}이고, 출연자별로는 {person_phrase(items)}입니다.",
+        toc=[("요약", "한 줄 요약"), ("표", "아이템 표"), ("아이템", "아이템별 정리"),
+             ("기준", "고르는 기준"), ("대체템", "대체템"), ("faq", "자주 묻는 질문")],
+        sections=sections, faq=faq, items=items)
+
+
+def render_guide_choihwajung(data: dict) -> str:
+    items = program_items(data, "최화정 유튜브")
+    site = data["site"]
+    n = len(items)
+    names = "·".join(dict.fromkeys(it["person"] for it in items))
+    crit_text = {
+        "생활": "허용 무게·사용 연령, 소재와 세탁 방식",
+        "주방": "1개당 가격과 교체 주기, 재질과 그릇 손상 여부",
+        "가전": "용량과 소비전력, 설치 공간",
+    }
+    crit_rows = [[c, f'{sum(1 for it in items if it["category"] == c)}개', crit_text[c]]
+                 for c in GUIDE_CATEGORY_ORDER if any(it["category"] == c for it in items)]
+    sections = [
+        ("표", "최화정 유튜브 아이템 한눈에 보기",
+         f'<p>아래 표는 최화정 유튜브에 나온 {n}개 아이템을 확인 가격이 높은 순서로 정리한 것입니다. '
+         f'가격은 {e(site["price_checked"])} 판매 페이지 기준입니다.</p>'
+         + same_episode_notes(items)
+         + guide_item_table(items, prefix="../",
+                            caption=f"최화정 유튜브에 나온 아이템 {n}개의 출연자·영상 시점·카테고리·확인 가격입니다.")),
+        ("아이템", "아이템별로 무엇이 화제였나",
+         '<p>영상에서 어떤 용도로 소개됐는지, 지금 확인되는 가격과 구성은 어떤지 짧게 정리했습니다. 제품명을 누르면 상세 페이지로 이동합니다.</p>'
+         + guide_item_details(items, prefix="../")),
+        ("기준", "카테고리별로 무엇을 확인하고 고르나",
+         '<p>이 채널 아이템은 생활용품 비중이 높습니다. 가격이 낮은 대신 쓰임이 좁을 수 있어, 실제로 몇 번 쓸지 먼저 따져 보는 편이 좋습니다.</p>'
+         + grid_table("최화정 유튜브 아이템을 카테고리별로 고를 때 확인할 항목입니다.",
+                      ["카테고리", "아이템 수", "고를 때 확인할 점"], crit_rows)),
+        ("대체템", "같은 장면을 더 싸게 만들려면",
+         '<p>피에고 순면 힙시트(43,200원)는 케라타 Hip Go 폴더블 힙시트(38,800원)와 4,400원 차이입니다. 차이가 크지 않아 소재와 허용 무게로 고르는 편이 낫습니다.</p>'
+         '<p>스크럽마미 3종(18,900원)은 스크럽대디 스펀지 대디 4종(7,830원)으로, 라비킷 캡슐표백제(18,900원)는 쉬슬러 울트라 액티브 100개입(8,670원)과 비교할 수 있습니다. '
+         '다만 쉬슬러는 세탁 세제라서 표백·때 제거 목적을 그대로 대체하지는 못합니다.</p>'
+         '<p>아이템 전체의 대체템 차액은 <a href="../guides/value-alternatives.html">고가템 vs 대체템 비교표</a>에 모았습니다.</p>'),
+        ("주의", "유튜브 아이템을 볼 때 주의할 점",
+         '<p>최화정 유튜브는 TV 예능이 아니라 유튜브 채널이라 방송 회차 대신 영상이 공개된 시점을 적었습니다. 같은 제품이라도 영상에서 소개된 구성과 지금 판매되는 구성이 다를 수 있습니다.</p>'
+         '<p>영상 설명란의 협찬·광고 표기와 판매처의 상품 구성을 함께 확인하고, 가격은 이 페이지의 확인 날짜를 기준으로 읽어 주세요.</p>'),
+    ]
+    faq = [
+        {"q": "최화정 유튜브 아이템은 방송 회차가 왜 없나요?",
+         "a": "TV 예능이 아니라 유튜브 채널이라 회차 대신 영상이 공개된 시점('쿠팡 인생템' 편 2025년 6월, '2026 하반기 잘산템' 편)을 적었습니다."},
+        {"q": "세 제품 모두 최화정이 직접 산 제품인가요?",
+         "a": "이 사이트는 영상에서 소개된 제품을 정리한 것입니다. 협찬·광고 여부는 제품별로 다를 수 있으니 영상 설명란 표기를 확인하세요."},
+        {"q": "18,900원짜리 두 제품은 무엇이 다른가요?",
+         "a": "스크럽마미는 꽃 모양 설거지 수세미 3종, 라비킷은 캡슐형 표백제입니다. 가격이 같아도 쓰임이 다릅니다."},
+        {"q": "힙시트는 몇 개월부터 쓸 수 있나요?",
+         "a": "피에고 순면 힙시트는 허용 무게 최대 20kg으로 안내됩니다. 아이가 목을 가누는 시기 이후부터 쓰는 것이 일반적이며, 판매처의 사용 연령 표기를 함께 확인하세요."},
+    ]
+    badges = (f'<span class="badge">모음</span><span class="badge badge-soft">최화정 유튜브</span>'
+              f'<span class="badge badge-soft">아이템 {n}개</span>')
+    return render_guide(
+        slug="choihwajung-youtube", data=data,
+        title="최화정 유튜브 추천 생활·주방템 총정리",
+        description=f"최화정 유튜브 ‘쿠팡 인생템’·‘잘산템’ 편에 나온 생활·주방템 {n}개의 가격과 대체템을 표로 정리했습니다.",
+        h1=f"최화정 유튜브에 나온 생활·주방템 {n}개",
+        badges=badges,
+        lede=f"힙시트부터 수세미, 캡슐 표백제까지. {names} 유튜브에 나온 생활·주방 아이템 {n}개를 정리했습니다.",
+        intro=f"가격대는 {price_range(items)}이고, 세 제품 모두 5만 원을 넘지 않습니다.",
+        lead_q="최화정 유튜브에 나온 아이템은 무엇이 있나?",
+        lead_answer=f"{n}개입니다. {category_phrase(items)}이고, 모두 {names}이 소개한 제품입니다.",
+        toc=[("요약", "한 줄 요약"), ("표", "아이템 표"), ("아이템", "아이템별 정리"),
+             ("기준", "고르는 기준"), ("대체템", "대체템"), ("주의", "주의할 점"), ("faq", "자주 묻는 질문")],
+        sections=sections, faq=faq, items=items)
+
+
+def render_guide_value(data: dict) -> str:
+    site = data["site"]
+    items = sorted(data["items"], key=lambda it: it["price_value"], reverse=True)
+    by_slug = {it["slug"]: it for it in data["items"]}
+    total = len(items)
+    n_pairs = len(VALUE_PAIRS)
+    n_half = sum(1 for p in VALUE_PAIRS if p["alt_price"] * 2 <= by_slug[p["high"]]["price_value"])
+    ordered = sorted(VALUE_PAIRS, key=lambda p: by_slug[p["high"]]["price_value"] - p["alt_price"], reverse=True)
+    big = ordered[0]
+    big_high = by_slug[big["high"]]
+    big_diff = big_high["price_value"] - big["alt_price"]
+    pair_by_slug = {p["high"]: p for p in VALUE_PAIRS}
+
+    pair_rows = []
+    for p in ordered:
+        high = by_slug[p["high"]]
+        diff = high["price_value"] - p["alt_price"]
+        pct = round(diff / high["price_value"] * 100)
+        alt = e(p["alt"])
+        if p.get("alt_slug"):
+            alt = f'<a href="../items/{p["alt_slug"]}.html">{alt}</a>'
+        pair_rows.append([
+            f'<a href="../items/{high["slug"]}.html">{e(high["card_name"])}</a>'
+            + f'<br><span class="meta">{e(high["price"])}'
+            + (" · 품절</span>" if high["availability"] == "SoldOut" else "</span>"),
+            f'{alt}<br><span class="meta">{won(p["alt_price"])}</span>',
+            f'<span class="nowrap">{won(diff)}</span><br><span class="meta nowrap">약 {pct}% 낮음</span>',
+            f'<strong>대체</strong> {e(p["keeps"])}<br><strong>포기</strong> {e(p["loses"])}',
+        ])
+
+    rank_rows = []
+    for i, it in enumerate(items, start=1):
+        p = pair_by_slug.get(it["slug"])
+        if p:
+            alt = e(p["alt"]) + " " + won(p["alt_price"])
+            if p.get("alt_slug"):
+                alt = f'<a href="../items/{p["alt_slug"]}.html">{e(p["alt"])}</a> ' + won(p["alt_price"])
+        else:
+            alt = e(VALUE_NO_ALT.get(it["slug"], "확인된 대체템 없음"))
+        price = e(it["price"]) + (' <span class="meta">품절</span>' if it["availability"] == "SoldOut" else "")
+        rank_rows.append([str(i), f'<a href="../items/{it["slug"]}.html">{e(it["card_name"])}</a>',
+                          e(it["program"]), e(it["category"]), price, alt])
+
+    sections = [
+        ("비교", "고가템과 대체템, 얼마나 차이 나나",
+         f'<p>아래 표는 더 싼 대체템이 확인된 {n_pairs}개 아이템을 차액이 큰 순서로 정리한 것입니다. '
+         f'가격은 {e(site["price_checked"])} 판매 페이지 기준이고, 대체템 가격은 같은 시점에 확인한 최저가입니다.</p>'
+         + grid_table(f"방송에 나온 고가템 {n_pairs}개와 대체템의 가격 차이입니다.",
+                      ["방송 아이템", "대체템", "차액", "대체되는 것 / 포기하는 것"],
+                      pair_rows)),
+        ("포기", "대체템으로 바꾸면 무엇을 포기하나",
+         '<p>가격만 보고 바꾸면 실망할 수 있습니다. 아래는 대체템이 원제품의 어떤 기능을 채우지 못하는지 정리한 것입니다.</p>'
+         '<ul class="tight">'
+         '<li><strong>자동 뒤집기(롤팬):</strong> 대체템은 사각팬이라 고기를 직접 뒤집어야 합니다. 기름 튐을 줄이는 유리뚜껑도 롤팬 구성입니다.</li>'
+         '<li><strong>저압 조리(알텐바흐):</strong> 스테인리스 냄비는 압력이 걸리지 않아 김치찜·갈비찜처럼 오래 끓이는 요리에서 시간이 더 걸립니다.</li>'
+         '<li><strong>방짜유기 소재(놋향):</strong> 유기 특유의 색과 열전도는 스테인리스로 대체되지 않습니다. 대신 식기세척기 사용과 관리 부담이 사라집니다.</li>'
+         '<li><strong>유리 용기(닌자):</strong> 조리 과정을 보면서 익히고 용기째 냉장 보관하는 방식은 바스켓형에서 안 됩니다.</li>'
+         '<li><strong>저당 취사(쿠쿠):</strong> 같은 6인용이라도 저당 트레이와 제어 구조가 빠지면 당질 저감 효과는 없습니다.</li>'
+         '</ul>'),
+        ("계산", "차액은 어떻게 계산했나",
+         '<p>두 제품의 확인 가격을 그대로 뺀 값입니다. 배송비, 쿠폰, 카드 할인, 사은품은 넣지 않았습니다. 판매처가 다르면 같은 제품도 가격이 다르므로, 표의 가격은 대표 판매처 한 곳의 확인가로 읽어 주세요.</p>'
+         '<p>대체템 가격은 가장 작은 구성이나 최저가 상품을 기준으로 한 경우가 있습니다. 같은 이름이라도 용량·구성이 큰 제품으로 고르면 차액은 줄어들고, 반대로 원제품의 상위 모델과 비교하면 차이는 더 커집니다.</p>'
+         '<p>놋향 방짜유기 전골판과 다이소 캣아이 선글라스는 확인 시점 품절이었습니다. 지금은 표의 가격으로 살 수 없고, 재입고 시 가격이 달라질 수 있습니다.</p>'),
+        ("순위", "아이템 가격 순위와 대체템 유무",
+         f'<p>아래 표는 아이템 {total}개를 확인 가격이 높은 순서로 세운 것입니다. 대체템 칸에 \'없음\'으로 적힌 제품은 더 싼 대체 제품이 확인되지 않았거나, 이미 최저가인 경우입니다.</p>'
+         + grid_table(f"아이템 {total}개의 확인 가격 순위와 대체템 유무입니다.",
+                      ["순위", "아이템", "프로그램", "카테고리", "확인 가격", "대체템"], rank_rows)),
+        ("고가", "그래도 고가템을 사는 경우",
+         '<p>놋향 전골판은 상차림과 선물, 쿠쿠 저당 밥솥은 매일 저당밥을 먹는 집, 닌자는 유리 용기로 조리 과정을 보는 경험, 르크루제는 색과 브랜드를 값으로 인정하는 경우에 맞습니다.</p>'
+         '<p>대체템은 같은 장면을 더 싸게 만드는 선택지일 뿐입니다. 소재·기능·브랜드 자체가 목적이라면 원제품이 답이고, 이 표는 그 차액이 얼마인지 보여 주는 용도로 쓰면 됩니다.</p>'),
+    ]
+    faq = [
+        {"q": "대체템은 같은 제품인가요?",
+         "a": "아니요. 같은 장면을 더 낮은 예산으로 만드는 다른 제품입니다. 기능과 소재가 다르므로 표의 '포기하는 것'을 함께 보고 판단하세요."},
+        {"q": "가장 차이가 큰 조합은 무엇인가요?",
+         f"a": f"{big_high['card_name']}({big_high['price']})와 {big['alt']}({won(big['alt_price'])})으로 {won(big_diff)} 차이입니다."},
+        {"q": "차액에 배송비도 포함되나요?",
+         "a": "포함되지 않았습니다. 표의 가격은 판매처 표시가 기준이라 배송비·쿠폰·카드 할인에 따라 실제 결제액은 달라집니다."},
+        {"q": "대체템이 없는 아이템은 무엇인가요?",
+         "a": "코베아 엑스온 버너는 확인된 더 싼 대체템이 없고, 캅카 마인드팝과 코멧 양은냄비는 이미 2만 원 이하입니다. 다이소 캣아이 선글라스는 2,000원에 품절 상태입니다."},
+    ]
+    badges = ('<span class="badge">모음</span><span class="badge badge-soft">가격 비교</span>'
+              f'<span class="badge badge-soft">아이템 {total}개</span>')
+    return render_guide(
+        slug="value-alternatives", data=data,
+        title="방송 고가 주방·가전템 vs 반값 대체템 비교",
+        description=f"방송에 나온 {total}개 아이템을 더 싼 대체템과 비교했습니다. {n_pairs}개는 대체가 가능하고 {n_half}개는 절반 이하 가격입니다.",
+        h1="방송 고가템 vs 반값 대체템, 얼마나 차이 나나",
+        badges=badges,
+        lede="방송에 나온 제품을 그대로 사는 값과, 같은 장면을 더 싸게 만드는 값을 나란히 놓고 비교했습니다.",
+        intro=f"대체템이 확인된 {n_pairs}개는 아래 비교표에, 나머지는 가격 순위표에 \'대체템 없음\'으로 표시했습니다.",
+        lead_q="방송에 나온 고가템, 얼마까지 줄일 수 있나?",
+        lead_answer=(f"{total}개 아이템 가운데 {n_pairs}개는 더 싼 대체 제품이 확인됐고, 그중 {n_half}개는 절반 이하 가격으로 바꿀 수 있습니다. "
+                     f"차액이 가장 큰 것은 {big_high['card_name']}({big_high['price']})과 {big['alt']}({won(big['alt_price'])})으로 {won(big_diff)} 차이입니다."),
+        toc=[("요약", "한 줄 요약"), ("비교", "가격 비교표"), ("포기", "포기하는 것"),
+             ("계산", "계산 기준"), ("순위", "가격 순위"), ("고가", "고가템을 사는 경우"), ("faq", "자주 묻는 질문")],
+        sections=sections, faq=faq, items=items)
+
+
+def build_guide_pages(data: dict) -> dict[str, str]:
+    return {
+        "index.html": render_guide_hub(data),
+        "nahonsan.html": render_guide_nahonsan(data),
+        "jeonchamsi.html": render_guide_jeonchamsi(data),
+        "choihwajung-youtube.html": render_guide_choihwajung(data),
+        "value-alternatives.html": render_guide_value(data),
+    }
+
+
+def validate_guides(pages: dict[str, str]) -> list[str]:
+    problems: list[str] = []
+    titles: dict[str, str] = {}
+    for name, raw in pages.items():
+        title = re.search(r"<title>(.*?)</title>", raw, re.S).group(1)
+        desc = re.search(r'name="description" content="(.*?)"', raw, re.S).group(1)
+        if len(title) > 40:
+            problems.append(f"guides/{name}: title {len(title)}자 (40자 초과)")
+        if len(desc) > 80:
+            problems.append(f"guides/{name}: description {len(desc)}자 (80자 초과)")
+        if title in titles:
+            problems.append(f"guides/{name}: title 중복 ({title})")
+        titles[title] = name
+        if "<table>" not in raw:
+            problems.append(f"guides/{name}: 표 없음")
+    return problems
 
 
 # --------------------------------------------------------------------------
@@ -879,6 +1649,11 @@ def render_sitemap(data: dict) -> str:
     site = data["site"]
     urls = [
         (site["base_url"] + "/", "1.0", "daily"),
+        (site["base_url"] + "/guides/", "0.8", "weekly"),
+        (site["base_url"] + "/guides/nahonsan.html", "0.8", "weekly"),
+        (site["base_url"] + "/guides/jeonchamsi.html", "0.8", "weekly"),
+        (site["base_url"] + "/guides/choihwajung-youtube.html", "0.8", "weekly"),
+        (site["base_url"] + "/guides/value-alternatives.html", "0.8", "weekly"),
         (site["base_url"] + "/about.html", "0.5", "monthly"),
         (site["base_url"] + "/privacy.html", "0.3", "yearly"),
         (site["base_url"] + "/contact.html", "0.3", "yearly"),
@@ -999,10 +1774,19 @@ def main() -> None:
     site = data["site"]
     ITEMS_DIR.mkdir(parents=True, exist_ok=True)
     ASSETS.mkdir(parents=True, exist_ok=True)
+    GUIDES_DIR.mkdir(parents=True, exist_ok=True)
 
     (ROOT / "index.html").write_text(render_index(data), encoding="utf-8")
     for it in data["items"]:
         (ITEMS_DIR / f'{it["slug"]}.html').write_text(render_item(it, data), encoding="utf-8")
+    guide_pages = build_guide_pages(data)
+    for name, raw in guide_pages.items():
+        (GUIDES_DIR / name).write_text(raw, encoding="utf-8")
+    guide_problems = validate_guides(guide_pages)
+    if guide_problems:
+        print("검증 경고:")
+        for p in guide_problems:
+            print("  -", p)
     (ROOT / "about.html").write_text(render_about(data), encoding="utf-8")
     (ROOT / "privacy.html").write_text(render_privacy(data), encoding="utf-8")
     (ROOT / "contact.html").write_text(render_contact(data), encoding="utf-8")
@@ -1011,8 +1795,8 @@ def main() -> None:
     (ROOT / "rss.xml").write_text(render_rss(data), encoding="utf-8")
     render_og_cover(data)
 
-    pages = 3 + len(data["items"])
-    print(f"빌드 완료 · 페이지 {pages}개 + sitemap/rss/robots · 아이템 {len(data['items'])}개")
+    pages = 3 + len(data["items"]) + len(guide_pages)
+    print(f"빌드 완료 · 페이지 {pages}개 + sitemap/rss/robots · 아이템 {len(data['items'])}개 · 모음 {len(guide_pages)}개")
 
 
 if __name__ == "__main__":

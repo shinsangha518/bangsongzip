@@ -11,8 +11,9 @@ projects/bangsongzip/
 ├── data/items.json       # 아이템 데이터 (여기만 고치면 됨)
 ├── assets/style.css      # 디자인 (따뜻한 편집샵 톤, 반응형)
 ├── assets/og-cover.png   # OG 공유 이미지 (build.py가 자동 생성)
-├── items/*.html          # 아이템 상세 페이지 8개 (자동 생성)
-├── index.html            # 홈: 검색·카테고리/프로그램 필터·카드·요약 표
+├── items/*.html          # 아이템 상세 페이지 16개 (자동 생성)
+├── guides/*.html         # 프로그램·비교 모음 5개 (자동 생성 · /guides/)
+├── index.html            # 홈: 검색·카테고리/프로그램 필터·카드·요약 표·모음 링크
 ├── about.html            # 사이트 소개 (AdSense 신뢰 페이지)
 ├── privacy.html          # 개인정보처리방침 (쿠키·제3자 광고 고지)
 ├── contact.html          # 문의 (AdSense 신뢰 페이지)
@@ -20,6 +21,8 @@ projects/bangsongzip/
 ├── sitemap.xml
 ├── rss.xml
 ├── tools/verify.py       # 생성 결과 자체 점검 (구조·JSON-LD·깨진 링크·표·메타 길이)
+├── tools/ping_indexnow.py # IndexNow 색인 통보 (sitemap.xml URL 전송)
+├── {key}.txt             # IndexNow 키 파일 (32자리 hex, 내용 = 키)
 ├── tools/screenshot.py   # 미리보기 PNG 생성 (Playwright + Chrome for Testing)
 └── preview_*.png         # 미리보기 스크린샷
 ```
@@ -49,6 +52,29 @@ python3 tools/verify.py   # 점검 (실패 시 종료 코드 1)
 
 `build.py`는 빌드할 때 `title` 40자·`description` 80자 초과, 표/직답/FAQ 누락, https가 아닌 링크를 경고로 알려 줍니다.
 
+## 프로그램·비교 모음 (`/guides/`)
+
+`python3 build.py`를 실행하면 `guides/` 아래 모음 페이지 5개가 함께 만들어집니다.
+
+| 파일 | 내용 |
+| --- | --- |
+| `guides/index.html` | 모음 허브 — 프로그램별 정리와 가격 비교로 들어가는 목차 |
+| `guides/nahonsan.html` | 나 혼자 산다 출연진 주방·가전·캠핑·생활템 |
+| `guides/jeonchamsi.html` | 전지적 참견 시점 화제 주방·가전·캠핑템 |
+| `guides/choihwajung-youtube.html` | 최화정 유튜브 추천 생활·주방템 |
+| `guides/value-alternatives.html` | 고가템 vs 대체템 가격 비교표 |
+
+프로그램 페이지는 `data/items.json`의 `program` 값으로 아이템을 자동으로 모으고, 비교표의 대체템·가격은 `build.py`의 `VALUE_PAIRS`에 적어 둡니다. 아이템을 추가하면 표·가격 순위·사이트맵이 함께 갱신됩니다. 모든 모음 페이지는 `CollectionPage`+`ItemList`+`BreadcrumbList`+`FAQPage` 구조화 데이터를 넣고, `tools/verify.py`가 제목 40자·요약 80자·표·깨진 링크를 검사합니다.
+
+## IndexNow (색인 통보)
+
+```bash
+python3 tools/ping_indexnow.py --dry-run   # 전송 없이 확인
+python3 tools/ping_indexnow.py             # sitemap.xml 전체 URL 전송
+```
+
+키는 저장소 루트의 `{32자리 hex}.txt` 파일이고 내용은 키 문자열 그대로입니다(`https://bangsongzip.kr/{key}.txt`로 200이 떠야 함). 키 파일은 커밋해서 공개합니다. IndexNow는 네이버·빙·얀덱스 등 참여 검색엔진에만 반영되고 구글은 참여하지 않습니다.
+
 ## 아이템 추가 방법
 
 `data/items.json`의 `items` 배열에 객체 하나를 추가하고 `python3 build.py`를 실행하면
@@ -71,7 +97,7 @@ python3 tools/verify.py   # 점검 (실패 시 종료 코드 1)
 ## 페이지에 이미 들어 있는 것
 
 - 모든 페이지: 고유 `title`·`meta description`·`rel=canonical`·OG 태그·`og:image`
-- 구조화 데이터: 홈 `WebSite`+`ItemList`, 아이템 `Product`+`Article`+`BreadcrumbList`+`FAQPage`
+- 구조화 데이터: 홈 `WebSite`+`ItemList`, 아이템 `Product`+`Article`+`BreadcrumbList`+`FAQPage`, 모음 `CollectionPage`+`ItemList`+`BreadcrumbList`+`FAQPage`
 - 아이템 페이지: 제휴 고지(쿠팡 파트너스), 목차, 질문형 h2 + 직답, 실제 `<table>`, 출처 목록, 관련 아이템
 - 홈: 검색창·카테고리/프로그램 칩(JS는 필터만 담당, 카드 전체는 HTML에 존재), 전체 요약 표
 - 광고 자리: `.ad-slot` 두 곳 (AdSense 코드 삽입 위치)
