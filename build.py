@@ -65,6 +65,26 @@ BUILD_STAMP = datetime.now(KST).strftime("%Y-%m-%d")
 
 e = html.escape
 
+# --------------------------------------------------------------------------
+# 공통 삽입 코드
+# --------------------------------------------------------------------------
+# Google Analytics 4 — 모든 페이지 <head>에 들어간다. 외부 스크립트는 gtag.js 하나뿐이다.
+GA4_SNIPPET = """<script async src="https://www.googletagmanager.com/gtag/js?id=G-00SNQX49ZQ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-00SNQX49ZQ');
+</script>"""
+
+# 공유 바 — 아이템 상세·가이드 하단에 들어간다. 동작은 assets/share.js 하나로 처리한다.
+SHARE_BAR = """<div class="share-bar" data-share>
+      <span class="share-label">이 글 공유하기</span>
+      <button type="button" class="share-btn" data-share-copy>링크 복사</button>
+      <button type="button" class="share-btn" data-share-native>공유하기</button>
+      <p class="share-feedback" role="status" aria-live="polite" hidden></p>
+    </div>"""
+
 
 # --------------------------------------------------------------------------
 # helpers
@@ -148,6 +168,30 @@ def table_html(table: dict) -> str:
     </figure>"""
 
 
+def is_comparison_table(item: dict, table: dict) -> bool:
+    """이 표가 대체템 비교표인지 — 머리글에 대체템 이름이 있는지로 판단한다."""
+    alt = item.get("alternative") or {}
+    return bool(alt.get("name")) and alt["name"] in table.get("head", [])
+
+
+def cta_pair_html(item: dict) -> str:
+    """비교표 바로 아래 2버튼 CTA — 원본 최저가 / 가성비 대체템."""
+    alt = item.get("alternative") or {}
+    if not alt.get("url") or not item.get("links"):
+        return ""
+    primary = item["links"][0]
+    note = alt.get("note", "")
+    note_html = f' {e(note)}' if note else ""
+    return f"""
+    <div class="action-cta">
+      <div class="action-cta-buttons">
+        <a class="btn btn-primary" href="{e(primary["url"])}" rel="nofollow sponsored noopener" target="_blank">원본 제품 최저가 보기 →</a>
+        <a class="btn btn-secondary" href="{e(alt["url"])}" rel="nofollow sponsored noopener" target="_blank">가성비 대체템 보기 →</a>
+      </div>
+      <p class="action-cta-note">가성비 대체템은 {e(alt["name"])}입니다.{note_html} 가격·재고는 판매처에서 확인하세요.</p>
+    </div>"""
+
+
 def faq_html(faq: list[dict]) -> str:
     if not faq:
         return ""
@@ -186,6 +230,7 @@ def head_block(*, title: str, description: str, canonical: str, prefix: str,
     )
     return f"""<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+{GA4_SNIPPET}
 <title>{e(title)}</title>
 <meta name="description" content="{e(description)}">
 <link rel="canonical" href="{e(canonical)}">
@@ -292,6 +337,8 @@ def render_item(item: dict, data: dict) -> str:
                 f"<li>{e(b)}</li>" for b in sec["bullets"]) + "</ul>")
         if sec.get("table"):
             parts.append(table_html(sec["table"]))
+            if is_comparison_table(item, sec["table"]):
+                parts.append(cta_pair_html(item))
         parts.append("</section>")
         sections_html.append("\n".join(parts))
 
@@ -413,6 +460,7 @@ def render_item(item: dict, data: dict) -> str:
         </div>
         <a class="{cta_class}" href="{e(cta_primary["url"])}" rel="sponsored nofollow noopener" target="_blank">{e(cta_label)} →</a>
       </div>
+      {SHARE_BAR}
     </header>
 
     <aside class="disclosure" role="note">
@@ -450,6 +498,7 @@ def render_item(item: dict, data: dict) -> str:
 </main>
 
 {footer_html(prefix, site)}
+<script src="{rel("assets/share.js", prefix)}" defer></script>
 </body>
 </html>
 """
@@ -1024,12 +1073,15 @@ def render_guide(*, slug: str, data: dict, title: str, description: str, h1: str
         {faq_html(faq)}
       </section>
     </div>
+
+    {SHARE_BAR}
   </article>
 
   {guide_related(slug, prefix=prefix)}
 </main>
 
 {footer_html(prefix, site)}
+<script src="{rel("assets/share.js", prefix)}" defer></script>
 </body>
 </html>
 """
@@ -1521,10 +1573,10 @@ def render_privacy(data: dict) -> str:
   <p class="lede">시행일: {e(BUILD_STAMP)} · 방송집템({e(site["domain"])})은 이용자의 개인정보를 최소한으로 처리합니다.</p>
 
   <h2>1. 수집하는 개인정보</h2>
-  <p>이 사이트는 회원가입 기능이 없으며, 이름·전화번호·주민등록번호 같은 개인정보를 직접 수집하지 않습니다. 문의 메일을 보내는 경우 메일 주소와 문의 내용이 수집되며, 이는 답변 목적으로만 사용하고 답변이 끝나면 파기합니다.</p>
+  <p>이 사이트는 회원가입 기능이 없으며, 이름·전화번호·주민등록번호 같은 개인정보를 직접 수집하지 않습니다. 문의·정정 요청 폼(Google Forms)을 제출하면 작성한 내용과 선택 입력한 연락처가 수집되며, 이는 답변 목적으로만 사용하고 답변이 끝나면 파기합니다. 폼 응답에는 Google의 개인정보처리방침이 함께 적용됩니다.</p>
 
   <h2>2. 쿠키와 제3자 광고</h2>
-  <p>이 사이트는 Google AdSense를 통해 광고를 게재합니다. Google을 포함한 제3자 광고 사업자는 쿠키를 사용해 이용자가 이 사이트나 다른 사이트를 방문한 기록을 바탕으로 광고를 게재할 수 있습니다. Google의 광고 쿠키 사용으로 Google과 파트너가 이용자에게 적합한 광고를 제공합니다. 이용자는 <a href="https://www.google.com/settings/ads" rel="nofollow noopener" target="_blank">Google 광고 설정</a>에서 맞춤 광고를 해제할 수 있고, <a href="https://www.aboutads.info" rel="nofollow noopener" target="_blank">www.aboutads.info</a>에서 제3자 광고 사업자의 쿠키 사용을 거부할 수 있습니다.</p>
+  <p>이 사이트는 Google AdSense를 통해 광고를 게재합니다. Google을 포함한 제3자 광고 사업자는 쿠키를 사용해 이용자가 이 사이트나 다른 사이트를 방문한 기록을 바탕으로 광고를 게재할 수 있습니다. Google의 광고 쿠키 사용으로 Google과 파트너가 이용자에게 적합한 광고를 제공합니다. 이용자는 <a href="https://www.google.com/settings/ads" rel="nofollow noopener" target="_blank">Google 광고 설정</a>에서 맞춤 광고를 해제할 수 있고, <a href="https://www.aboutads.info" rel="nofollow noopener" target="_blank">www.aboutads.info</a>에서 제3자 광고 사업자의 쿠키 사용을 거부할 수 있습니다. 방문 통계는 Google Analytics 4로 수집하며 이때에도 쿠키가 사용됩니다. 브라우저에서 쿠키를 차단하면 통계 수집이 제한됩니다.</p>
 
   <h2>3. 제휴 링크</h2>
   <p>이 사이트의 구매 링크에는 쿠팡 파트너스 등 제휴 링크가 포함됩니다. 링크를 통해 구매하면 사이트가 판매처로부터 일정액의 수수료를 받을 수 있으며, 이용자가 지불하는 금액은 달라지지 않습니다. 외부 판매처의 개인정보 처리에는 해당 사이트의 방침이 적용됩니다.</p>
@@ -1536,7 +1588,7 @@ def render_privacy(data: dict) -> str:
   <p>이용자는 자신의 개인정보 열람·정정·삭제를 요청할 수 있습니다. 문의 메일로 요청하면 지체 없이 처리합니다.</p>
 
   <h2>6. 문의처</h2>
-  <p>개인정보 관련 문의: <a href="mailto:{e(site["contact_email"])}">{e(site["contact_email"])}</a></p>
+  <p>개인정보 관련 문의: <a href="{e(site["contact_form_url"])}" rel="noopener" target="_blank">문의·정정 요청 폼</a>(Google Forms)</p>
 
   <h2>7. 방침 변경</h2>
   <p>이 방침이 바뀌면 이 페이지에 변경 날짜와 내용을 게시합니다.</p>
@@ -1563,11 +1615,11 @@ def render_contact(data: dict) -> str:
 {header_html("", "contact")}
 <main id="main" class="wrap page prose">
   <h1>문의하기</h1>
-  <p class="lede">제품 정보 정정, 방송 제보, 제휴 문의는 아래 메일로 보내 주세요. 확인 후 2~3일 안에 답변드립니다.</p>
+  <p class="lede">제품 정보 정정, 방송 제보, 제휴 문의는 아래 문의 폼으로 보내 주세요. 확인 후 2~3일 안에 답변드립니다.</p>
 
-  <h2>메일</h2>
-  <p><a class="btn btn-primary" href="mailto:{e(site["contact_email"])}">{e(site["contact_email"])}</a></p>
-  <p class="meta">도메인 연결 전에는 위 주소로 발송되지 않을 수 있습니다. 그 경우 사이트 운영자에게 앱 메시지로 알려 주세요.</p>
+  <h2>문의·정정 요청 폼</h2>
+  <p><a class="btn btn-primary" href="{e(site["contact_form_url"])}" rel="noopener" target="_blank">문의·정정 요청 폼 열기 →</a></p>
+  <p class="meta">Google Forms로 접수됩니다. 구글 로그인 없이 보낼 수 있고, 답변은 남겨 주신 연락처나 폼 응답으로 드립니다. 접수 내용은 운영자만 확인합니다.</p>
 
   <h2>이런 내용을 보내 주세요</h2>
   <ul class="tight">

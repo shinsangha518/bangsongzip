@@ -5,9 +5,9 @@
     "base_url": "https://bangsongzip.kr",
     "tagline": "방송에 나온 우리 집 생활·주방·가전·캠핑템",
     "description": "TV·유튜브에 나온 생활·주방·가전·캠핑템의 브랜드, 실제 가격, 가성비 대체 제품을 표로 한눈에 정리합니다.",
-    "contact_email": "contact@bangsongzip.kr",
     "price_checked": "2026년 12월 11일",
-    "author": "방송집템 편집팀"
+    "author": "방송집템 편집팀",
+    "contact_form_url": "https://docs.google.com/forms/d/e/1FAIpQLSfbL-37EPAjePtiEH2ldIqVjfZ6kJbC0YCFWBX7Y9UMPEVh1Q/viewform"
   },
   "categories": [
     "주방",
@@ -188,7 +188,12 @@
           "q": "25cm면 몇 인분인가요?",
           "a": "삼겹살 두세 줄을 한 번에 굽는 정도의 크기입니다. 4인 이상이 한 번에 먹을 양이라면 두 번 나눠 굽는 편이 낫습니다."
         }
-      ]
+      ],
+      "alternative": {
+        "name": "트루쿡 세라믹 사각팬 세트",
+        "url": "https://www.kurly.com/goods/1001857909",
+        "note": "마켓컬리 판매 페이지(58,650원, 2026-12-11 확인)."
+      }
     },
     {
       "slug": "altenbach-xcucine-4l",
@@ -363,7 +368,12 @@
           "q": "가스레인지에서도 쓸 수 있나요?",
           "a": "스테인리스 냄비라 가스레인지에서도 사용할 수 있습니다. 다만 압력 조리 시에는 제품 설명서의 열원 안내를 먼저 확인하세요."
         }
-      ]
+      ],
+      "alternative": {
+        "name": "쉐프윈 304 통5중 스마트쿡커",
+        "url": "https://www.coupang.com/np/search?q=%EC%89%90%ED%94%84%EC%9C%88%20304%20%ED%86%B55%EC%A4%91%20%EC%8A%A4%EB%A7%88%ED%8A%B8%EC%BF%A1%EC%BB%A4",
+        "note": "쿠팡 검색 결과. 판매처별 재고·가격이 다릅니다."
+      }
     },
     {
       "slug": "kapka-mindpop-pan",
@@ -520,7 +530,12 @@
           "q": "인덕션에서 쓸 수 있나요?",
           "a": "손잡이형 냄비 제품은 인덕션 사용 가능으로 안내됩니다. 다만 법랑 제품은 열 충격에 약하므로 빈 냄비를 강불로 오래 가열하지 마세요."
         }
-      ]
+      ],
+      "alternative": {
+        "name": "트루쿡 세라믹 사각팬 세트",
+        "url": "https://www.kurly.com/goods/1001857909",
+        "note": "마켓컬리 판매 페이지(58,650원, 2026-12-11 확인)."
+      }
     },
     {
       "slug": "kovea-xon-burner",
@@ -825,7 +840,12 @@
           "q": "손잡이는 하나만 들어 있나요?",
           "a": "세트 구성에 멀티핸들이 1개 포함됩니다. 팬과 냄비를 번갈아 쓰는 방식입니다."
         }
-      ]
+      ],
+      "alternative": {
+        "name": "러브쿡 멀티핸들 3종 세트",
+        "url": "https://www.coupang.com/np/search?q=%EB%9F%AC%EB%B8%8C%EC%BF%A1%20%EB%A9%80%ED%8B%B0%ED%95%B8%EB%93%A4%20%EC%82%AC%EA%B0%81%ED%8C%AC%20%EC%84%B8%ED%8A%B8",
+        "note": "쿠팡 검색 결과. 구성·가격이 판매처마다 다릅니다."
+      }
     },
     {
       "slug": "nothyang-bangjja-jeongol",
@@ -978,7 +998,12 @@
           "q": "지금 살 수 있나요?",
           "a": "2026년 12월 11일 확인 시점에 공식몰에서 품절로 표시됩니다. 재입고는 브랜드 공지로 확인해야 합니다."
         }
-      ]
+      ],
+      "alternative": {
+        "name": "쿡에버 인덕션 통3중 스텐 사각팬",
+        "url": "https://www.coupang.com/vp/products/9096383960",
+        "note": "쿠팡 상품 페이지(상품번호 9096383960)."
+      }
     },
     {
       "slug": "juko-egg-cooker",
@@ -1121,7 +1146,12 @@
           "q": "삶은 달걀 껍질이 잘 벗겨지나요?",
           "a": "찜기 물에 식초를 조금 넣으면 껍질이 잘 벗겨진다는 사용 후기가 많습니다."
         }
-      ]
+      ],
+      "alternative": {
+        "name": "보급형 7구 계란찜기",
+        "url": "https://www.coupang.com/np/search?q=7%EA%B5%AC%20%EA%B3%84%EB%9E%80%EC%B0%9C%EA%B8%B0",
+        "note": "쿠팡 검색 결과. 브랜드별 구성·가격이 다릅니다."
+      }
     },
     {
       "slug": "daiso-cateye-sunglasses",
@@ -1416,7 +1446,12 @@
           "q": "저당밥을 매일 먹어도 되나요?",
           "a": "제조사가 안내하는 사용 범위 안에서 매일 써도 됩니다. 다만 당질 저감은 밥 한 그릇 기준의 변화이므로 반찬과 총 섭취량을 함께 보는 편이 좋습니다."
         }
-      ]
+      ],
+      "alternative": {
+        "name": "쿠쿠 마스터셰프 IH 6인용",
+        "url": "https://www.coupang.com/np/search?q=%EC%BF%A0%EC%BF%A0%20%EB%A7%88%EC%8A%A4%ED%84%B0%EC%85%B0%ED%94%84%20CRP-LHTR0610FGWM",
+        "note": "쿠팡 검색 결과(모델명 CRP-LHTR0610FGWM)."
+      }
     },
     {
       "slug": "ninja-crispi-airfryer",
@@ -1602,7 +1637,12 @@
           "q": "FN090KR과 FN100KR은 다른 제품인가요?",
           "a": "같은 크리스피 라인의 구성 차이입니다. FN090KR은 3.8L 단품이고, FN100KR은 3.8L에 1.4L 용기와 연결 커넥터를 더한 세트입니다."
         }
-      ]
+      ],
+      "alternative": {
+        "name": "필립스 1000 시리즈 6.2L",
+        "url": "https://www.coupang.com/vp/products/8222210262",
+        "note": "쿠팡 상품 페이지(상품번호 8222210262, NA130/00)."
+      }
     },
     {
       "slug": "claymore-selene-lamp",
@@ -1788,7 +1828,12 @@
           "q": "배터리를 교체할 수 있나요?",
           "a": "내장 배터리라 사용자가 임의로 교체하지 않고 USB-C로 충전해 씁니다."
         }
-      ]
+      ],
+      "alternative": {
+        "name": "크레모아 울트라미니",
+        "url": "https://www.coupang.com/np/search?q=%ED%81%AC%EB%A0%88%EB%AA%A8%EC%95%84%20%EC%9A%B8%ED%8A%B8%EB%9D%BC%20%EB%AF%B8%EB%8B%88%20%EB%9E%9C%ED%84%B4",
+        "note": "쿠팡 검색 결과. 모델(CLC-400/401)과 색상별 가격이 다릅니다."
+      }
     },
     {
       "slug": "fiego-hipseat",
@@ -1966,7 +2011,12 @@
           "q": "허리 사이즈가 큰 사람도 쓸 수 있나요?",
           "a": "벨크로와 버클로 허리 둘레를 넓게 조절할 수 있어, 남녀가 함께 쓰는 집에서도 사이즈 조절 부담이 적습니다."
         }
-      ]
+      ],
+      "alternative": {
+        "name": "케라타 Hip Go 폴더블 힙시트",
+        "url": "https://www.coupang.com/vp/products/8156290874",
+        "note": "쿠팡 상품 페이지(상품번호 8156290874)."
+      }
     },
     {
       "slug": "scrubdaddy-mommy",
@@ -2139,7 +2189,12 @@
           "q": "3개가 모두 같은 색인가요?",
           "a": "세트는 색이 섞여 오고, 색상 조합은 판매처마다 다를 수 있습니다."
         }
-      ]
+      ],
+      "alternative": {
+        "name": "스크럽대디 스펀지 대디 4종",
+        "url": "https://www.coupang.com/vp/products/8050589464",
+        "note": "쿠팡 상품 페이지(상품번호 8050589464)."
+      }
     },
     {
       "slug": "lavikit-soktubl-capsule",
@@ -2316,7 +2371,12 @@
           "q": "색깔 옷에도 넣어도 되나요?",
           "a": "제품 안내의 사용 가능 섬유와 색상 조건을 먼저 확인하세요. 색이 있는 옷은 눈에 띄지 않는 부분에 먼저 테스트하는 편이 안전합니다."
         }
-      ]
+      ],
+      "alternative": {
+        "name": "쉬슬러 울트라 액티브 100개입",
+        "url": "https://www.coupang.com/vp/products/9116099134",
+        "note": "쿠팡 상품 페이지(상품번호 9116099134)."
+      }
     },
     {
       "slug": "lecreuset-rectangular-plate",
@@ -2500,7 +2560,12 @@
           "q": "방송에 나온 색은 무엇인가요?",
           "a": "방송에서는 빨간색 계열로 보였고, 정리 글들은 콘솔메 레드로 적었습니다. 같은 접시가 솔레이·마르세유 등 여러 색으로 나옵니다."
         }
-      ]
+      ],
+      "alternative": {
+        "name": "프렐류드 네오본 직사각 접시",
+        "url": "https://www.coupang.com/np/search?q=%ED%94%84%EB%A0%90%EB%A5%98%EB%93%9C%20%EB%84%A4%EC%98%A4%EB%B3%B8%20%EC%A7%81%EC%82%AC%EA%B0%81%EC%A0%91%EC%8B%9C",
+        "note": "쿠팡 검색 결과. 크기·색상별 가격이 다릅니다."
+      }
     },
     {
       "slug": "comet-yangen-pot",
@@ -2678,7 +2743,12 @@
           "q": "양은냄비는 세척기를 써도 되나요?",
           "a": "알루미늄은 식기세척기 세제에 변색될 수 있어 손세척을 권합니다. 부드러운 수세미로 닦고 바로 물기를 없애세요."
         }
-      ]
+      ],
+      "alternative": {
+        "name": "한일스텐레스 인덕션 누들팟 20cm",
+        "url": "https://www.coupang.com/vp/products/9357631715",
+        "note": "쿠팡 상품 페이지(상품번호 9357631715)."
+      }
     }
   ]
 }
