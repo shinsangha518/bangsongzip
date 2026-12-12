@@ -3,8 +3,9 @@
 
 python3 tools/verify.py
   * 모든 HTML의 UTF-8/구조/필수 요소 확인
-  * JSON-LD 파싱
-  * 상대 링크가 실제 파일을 가리키는지 확인
+  * JSON-LD 파싱·페이지 성격에 맞는 스키마(Product/Offer 금지) 확인
+  * 상대 링크(/ 포함)가 실제 파일을 가리키는지, 홈 링크가 '/'인지 확인
+  * GA4 ID 유지·'/index.html' → '/' 경로 정규화 확인
   * 표·직답·메타 길이 확인
 """
 
@@ -19,6 +20,38 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta",
         "param", "source", "track", "wbr"}
+
+# 방송집템은 상품을 직접 파는 쇼핑몰이 아니라 방송템을 정리·비교하는 정보 사이트다.
+# 제품 스니펫·판매자 목록을 부르는 Product/Offer 계열과 실제로 없는 리뷰·평점을 쓰지 않는다.
+BANNED_LD = {"Product", "Offer", "AggregateOffer", "AggregateRating", "Review"}
+
+
+def ld_types_of(obj) -> set[str]:
+    """JSON-LD 안에 쓰인 @type을 모두 모은다(중첩 포함)."""
+    found: set[str] = set()
+    if isinstance(obj, dict):
+        kind = obj.get("@type")
+        if isinstance(kind, str):
+            found.add(kind)
+        elif isinstance(kind, list):
+            found.update(k for k in kind if isinstance(k, str))
+        for value in obj.values():
+            found |= ld_types_of(value)
+    elif isinstance(obj, list):
+        for value in obj:
+            found |= ld_types_of(value)
+    return found
+
+
+def expected_ld_types(rel: Path) -> tuple[str, ...]:
+    """페이지 종류별로 반드시 있어야 하는 JSON-LD 타입."""
+    if rel.parts[0] == "items":
+        return ("Article", "BreadcrumbList", "FAQPage")
+    if rel.parts[0] == "guides":
+        return ("CollectionPage", "BreadcrumbList", "FAQPage")
+    if str(rel) == "index.html":
+        return ("WebSite", "ItemList")
+    return ()
 
 
 class Checker(HTMLParser):
@@ -116,22 +149,54 @@ def check_file(path: Path) -> list[str]:
         problems.append(f"{rel}: og:title 없음")
 
     # JSON-LD
+    ld_types: set[str] = set()
     for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', raw, re.S):
         try:
             obj = json.loads(block)
             if "@context" not in obj:
                 problems.append(f"{rel}: JSON-LD @context 없음")
+            ld_types |= ld_types_of(obj)
         except json.JSONDecodeError as exc:
             problems.append(f"{rel}: JSON-LD 파싱 실패 {exc}")
 
-    # 상대 링크
+    banned_ld = ld_types & BANNED_LD
+    if banned_ld:
+        problems.append(f"{rel}: Product/Offer 계열 JSON-LD 남음 ({', '.join(sorted(banned_ld))})")
+    for need in expected_ld_types(Path(rel)):
+        if need not in ld_types:
+            problems.append(f"{rel}: JSON-LD {need} 없음")
+
+    # 홈 링크는 '/' 하나. '/index.html'·'../index.html'이 다시 생기면 GA4에 경로가 둘로 쌓인다.
+    for href in c.hrefs:
+        if "index.html" in href:
+            problems.append(f"{rel}: 홈 링크가 /가 아님 ({href})")
+    if 'href="/"' not in raw:
+        problems.append(f"{rel}: 홈 링크(/) 없음")
+
+    # GA4 — ID 유지 + '/index.html' 접속을 '/'로 정규화해 보내는지
+    if "G-00SNQX49ZQ" not in raw:
+        problems.append(f"{rel}: GA4 태그(G-00SNQX49ZQ) 없음")
+    else:
+        if "page_path" not in raw or "page_location" not in raw:
+            problems.append(f"{rel}: GA4 page_path/page_location 정규화 없음")
+        if "\\/index\\.html$" not in raw:
+            problems.append(f"{rel}: GA4 '/index.html' → '/' 정규식 없음")
+
+    # 상대·루트 기준 링크
     for href in c.hrefs:
         if href.startswith(("http://", "https://", "mailto:", "#", "data:")):
             continue
         target = href.split("#")[0].split("?")[0]
         if not target:
             continue
-        if not (path.parent / target).resolve().exists():
+        if target.startswith("/"):
+            base = ROOT / target.lstrip("/")
+        else:
+            base = (path.parent / target).resolve()
+        if target.endswith("/") or base.is_dir():
+            if not (base / "index.html").exists():
+                problems.append(f"{rel}: 깨진 링크 {href}")
+        elif not base.exists():
             problems.append(f"{rel}: 깨진 링크 {href}")
 
     # 이미지 파일 존재 확인

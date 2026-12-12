@@ -8,7 +8,18 @@
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-  gtag('config', 'G-00SNQX49ZQ');
+  (function () {
+    var url = new URL(window.location.href);
+    var path = url.pathname.replace(/\/index\.html$/, "/");
+    try {
+      if (path !== url.pathname) {
+        window.history.replaceState(null, "", path + url.search + url.hash);
+      }
+    } catch (err) { /* 파일로 열었을 때 등 history를 못 쓰는 환경은 무시 */ }
+    var cfg = {page_path: path + url.search};
+    if (url.origin && url.origin !== "null") cfg.page_location = url.origin + path + url.search;
+    gtag('config', 'G-00SNQX49ZQ', cfg);
+  })();
 </script>
 <title>전지적 참견 시점 화제 생활·주방·가전템 정리</title>
 <meta name="description" content="전지적 참견 시점에 나온 이영자·박은영 셰프·채령(ITZY)·이국주의 가전·주방·생활템 5개를 가격·스펙과 함께 정리했습니다.">
@@ -39,14 +50,14 @@
 <a class="skip" href="#main">본문으로 바로가기</a>
 <header class="site-header">
   <div class="wrap header-inner">
-    <a class="brand" href="../index.html">
+    <a class="brand" href="/">
       <span class="brand-mark" aria-hidden="true">집</span>
       <span class="brand-text">방송집템<small>방송에 나온 우리 집 아이템</small></span>
     </a>
     <nav class="site-nav" aria-label="주요 메뉴">
-      <a href="../index.html">전체 아이템</a>
+      <a href="/">전체 아이템</a>
       <a href="../guides/" class="active">가이드</a>
-      <a href="../index.html#콘텐츠-원칙" class="nav-method">검증 기준</a>
+      <a href="/#콘텐츠-원칙" class="nav-method">검증 기준</a>
       <a href="../about.html">소개</a>
       <a href="../contact.html">문의</a>
     </nav>
@@ -55,7 +66,7 @@
 
 <main id="main" class="wrap page">
   <nav class="breadcrumb" aria-label="현재 위치">
-    <a href="../index.html">전체 아이템</a>
+    <a href="/">전체 아이템</a>
     <span aria-hidden="true">›</span>
     <a href="../guides/">프로그램·비교 모음</a>
     <span aria-hidden="true">›</span>
@@ -164,7 +175,7 @@
               <span class="badge badge-soft">모음</span>
               <strong>고가템 vs 대체템</strong>
               <span class="mini-price">아이템 가격과 대체템 차액 비교</span>
-            </a><a class="mini-card" href="../index.html">
+            </a><a class="mini-card" href="/">
               <span class="badge badge-soft">전체</span>
               <strong>전체 아이템 목록</strong>
               <span class="mini-price">프로그램·카테고리 필터로 찾기</span>

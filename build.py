@@ -19,7 +19,7 @@ import json
 import re
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 ROOT = Path(__file__).resolve().parent
 DATA_PATH = ROOT / "data" / "items.json"
@@ -70,12 +70,29 @@ e = html.escape
 # 공통 삽입 코드
 # --------------------------------------------------------------------------
 # Google Analytics 4 — 모든 페이지 <head>에 들어간다. 외부 스크립트는 gtag.js 하나뿐이다.
+# 홈 경로 정규화: '/index.html'(그리고 '/guides/index.html' 같은 하위 index)로 들어와도
+# GA4에는 디렉터리 주소('/' 또는 '/guides/') 하나로만 집계되게 한다.
+#  1) gtag보다 먼저 history.replaceState로 주소의 경로를 바꿔, GA4가 스스로 보내는
+#     기본 page_view가 정규화된 주소를 쓰게 하고,
+#  2) config에도 정규화한 page_path·page_location을 넘겨 이후 이벤트도 같은 경로로 묶는다.
+#  (config의 page_location만으로는 기본 page_view가 바뀌지 않는 것을 확인해 위 1)을 함께 넣었다)
 GA4_SNIPPET = """<script async src="https://www.googletagmanager.com/gtag/js?id=G-00SNQX49ZQ"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-  gtag('config', 'G-00SNQX49ZQ');
+  (function () {
+    var url = new URL(window.location.href);
+    var path = url.pathname.replace(/\\/index\\.html$/, "/");
+    try {
+      if (path !== url.pathname) {
+        window.history.replaceState(null, "", path + url.search + url.hash);
+      }
+    } catch (err) { /* 파일로 열었을 때 등 history를 못 쓰는 환경은 무시 */ }
+    var cfg = {page_path: path + url.search};
+    if (url.origin && url.origin !== "null") cfg.page_location = url.origin + path + url.search;
+    gtag('config', 'G-00SNQX49ZQ', cfg);
+  })();
 </script>"""
 
 # 공유 바 — 아이템 상세·가이드 하단에 들어간다. 동작은 assets/share.js 하나로 처리한다.
@@ -143,8 +160,13 @@ def img_attrs(image: dict, *, cls: str = "", prefix: str = "", priority: bool = 
 
 
 def rel(path: str, prefix: str = "") -> str:
-    """사이트 루트 기준 경로를 현재 페이지 깊이에 맞춰 상대 경로로 바꾼다."""
+    """사이트 루트 기준 경로를 현재 페이지 깊이에 맞춰 상대 경로로 바꾼다.
+
+    '/'로 시작하는 경로는 루트 기준 절대 경로로 그대로 둔다(홈 링크 '/' 통일용).
+    """
     if path.startswith(("http://", "https://", "mailto:", "#")):
+        return path
+    if path.startswith("/"):
         return path
     return prefix + path.lstrip("/")
 
@@ -569,16 +591,17 @@ def header_html(prefix: str, active: str = "") -> str:
         cls = f' class="{classes}"' if classes else ""
         return f'<a href="{rel(href, prefix)}"{cls}>{label}</a>'
 
+    # 홈은 어느 깊이에서든 루트 '/' 하나로만 가리킨다('/index.html' 링크 금지 → GA4 경로 중복 방지).
     return f"""<header class="site-header">
   <div class="wrap header-inner">
-    <a class="brand" href="{rel("index.html", prefix)}">
+    <a class="brand" href="/">
       <span class="brand-mark" aria-hidden="true">집</span>
       <span class="brand-text">방송집템<small>방송에 나온 우리 집 아이템</small></span>
     </a>
     <nav class="site-nav" aria-label="주요 메뉴">
-      {nav("index.html", "전체 아이템", "home")}
+      {nav("/", "전체 아이템", "home")}
       {nav("guides/", "가이드", "guides")}
-      {nav("index.html#콘텐츠-원칙", "검증 기준", "method", "nav-method")}
+      {nav("/#콘텐츠-원칙", "검증 기준", "method", "nav-method")}
       {nav("about.html", "소개", "about")}
       {nav("contact.html", "문의", "contact")}
     </nav>
@@ -692,41 +715,31 @@ def render_item(item: dict, data: dict) -> str:
               <span class="mini-price">{e(o["price"])}</span>
             </a>""" for o in others)
 
-    spec_rows = item["sections"][0]["table"]["rows"]
-    additional_props = [{"@type": "PropertyValue", "name": r[0], "value": r[1]} for r in spec_rows]
-
-    product_ld = {
-        "@context": "https://schema.org",
-        "@type": "Product",
-        "name": item["name"],
-        "image": og_image,
-        "brand": {"@type": "Brand", "name": item["brand"]},
-        "model": item["model"],
-        "description": item["description"],
-        "category": item["category"],
-        "additionalProperty": additional_props,
-        "offers": {
-            "@type": "Offer",
-            "url": cta_primary["url"],
-            "priceCurrency": "KRW",
-            "price": item["price_value"],
-            "availability": "https://schema.org/" + item["availability"],
-            "priceValidUntil": "2027-06-30",
-            "seller": {"@type": "Organization", "name": "쿠팡" if cta_primary["kind"] == "product" else "판매처"},
-        },
-    }
+    # 이 사이트는 상품을 직접 파는 쇼핑몰이 아니라 방송템을 정리·비교하는 정보 페이지다.
+    # 그래서 Product/Offer(제품 스니펫·판매자 목록 대상)를 쓰지 않고 Article 중심으로 적는다.
+    # 실제로 없는 리뷰·평점·배송·반품 정책은 어떤 형태로도 넣지 않는다.
     article_ld = {
         "@context": "https://schema.org",
         "@type": "Article",
         "headline": item["title"],
         "description": item["description"],
+        "image": [og_image],
         "datePublished": BUILD_STAMP,
         "dateModified": BUILD_STAMP,
         "inLanguage": "ko-KR",
+        "articleSection": item["category"],
+        "keywords": ", ".join(
+            k for k in (item["brand"], item["model"], item["program"], item["category"], item["card_name"])
+            if k),
         "author": {"@type": "Organization", "name": site["author"]},
         "publisher": {"@type": "Organization", "name": site["name"], "url": site["base_url"]},
         "mainEntityOfPage": {"@type": "WebPage", "@id": canonical},
-        "about": {"@type": "Thing", "name": f'{item["program"]} {item["card_name"]}'},
+        "isPartOf": {"@type": "WebSite", "name": site["name"], "url": site["base_url"] + "/"},
+        "about": [
+            {"@type": "Thing", "name": item["name"]},
+            {"@type": "Thing", "name": f'{item["program"]} {item["card_name"]}'},
+        ],
+        "mentions": [{"@type": "Brand", "name": item["brand"]}],
         "isAccessibleForFree": True,
     }
     breadcrumb_ld = {
@@ -735,7 +748,7 @@ def render_item(item: dict, data: dict) -> str:
         "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": "방송집템", "item": site["base_url"] + "/"},
             {"@type": "ListItem", "position": 2, "name": item["category"],
-             "item": site["base_url"] + "/index.html"},
+             "item": site["base_url"] + "/#" + quote(item["category"])},
             {"@type": "ListItem", "position": 3, "name": item["card_name"], "item": canonical},
         ],
     }
@@ -748,7 +761,7 @@ def render_item(item: dict, data: dict) -> str:
             for qa in item.get("faq", [])
         ],
     }
-    extra_ld = "\n".join(jsonld_script(x) for x in (product_ld, article_ld, breadcrumb_ld, faq_ld))
+    extra_ld = "\n".join(jsonld_script(x) for x in (article_ld, breadcrumb_ld, faq_ld))
 
     hero_media = ""
     if image:
@@ -772,9 +785,9 @@ def render_item(item: dict, data: dict) -> str:
 
 <main id="main" class="wrap page">
   <nav class="breadcrumb" aria-label="현재 위치">
-    <a href="{prefix}index.html">전체 아이템</a>
+    <a href="/">전체 아이템</a>
     <span aria-hidden="true">›</span>
-    <a href="{prefix}index.html#{e(item["category"])}">{e(item["category"])}</a>
+    <a href="/#{e(item["category"])}">{e(item["category"])}</a>
     <span aria-hidden="true">›</span>
     <span aria-current="page">{e(item["card_name"])}</span>
   </nav>
@@ -1337,7 +1350,7 @@ def guide_related(current: str, *, prefix: str) -> str:
             f'            </a>'
         )
     cards.append(
-        f'<a class="mini-card" href="{prefix}index.html">\n'
+        f'<a class="mini-card" href="/">\n'
         f'              <span class="badge badge-soft">전체</span>\n'
         f'              <strong>전체 아이템 목록</strong>\n'
         f'              <span class="mini-price">프로그램·카테고리 필터로 찾기</span>\n'
@@ -1425,7 +1438,7 @@ def render_guide(*, slug: str, data: dict, title: str, description: str, h1: str
 
 <main id="main" class="wrap page">
   <nav class="breadcrumb" aria-label="현재 위치">
-    <a href="../index.html">전체 아이템</a>
+    <a href="/">전체 아이템</a>
     <span aria-hidden="true">›</span>
     <a href="../guides/">프로그램·비교 모음</a>
     <span aria-hidden="true">›</span>
@@ -1506,7 +1519,7 @@ def render_guide_hub(data: dict) -> str:
 
 <main id="main" class="wrap page">
   <nav class="breadcrumb" aria-label="현재 위치">
-    <a href="../index.html">전체 아이템</a>
+    <a href="/">전체 아이템</a>
     <span aria-hidden="true">›</span>
     <span aria-current="page">프로그램·비교 모음</span>
   </nav>
@@ -1573,7 +1586,7 @@ def render_guide_hub(data: dict) -> str:
   </article>
 
   <section class="related"><h2>전체 아이템 보기</h2><div class="mini-grid">
-    <a class="mini-card" href="../index.html"><span class="badge badge-soft">전체</span><strong>전체 아이템 {total}개</strong><span class="mini-price">프로그램·카테고리 필터와 검색</span></a>
+    <a class="mini-card" href="/"><span class="badge badge-soft">전체</span><strong>전체 아이템 {total}개</strong><span class="mini-price">프로그램·카테고리 필터와 검색</span></a>
   </div></section>
 </main>
 
@@ -1934,7 +1947,7 @@ def render_about(data: dict) -> str:
   <h2>정보의 한계</h2>
   <p>가격과 재고는 확인 시점({e(site["price_checked"])})의 판매 페이지 기준이며 이후 바뀔 수 있습니다. 제품 사양은 제조사·판매처 표기를 인용한 것이므로, 구매 전 최종 확인은 판매 페이지에서 해 주세요. 방송 화면 캡처는 사용하지 않으며, 제품 사진은 각 브랜드 공식몰과 공식 판매처가 공개한 제품 이미지를 ‘어떤 제품인지’ 보여 주는 목적으로만 씁니다. 이미지의 권리는 각 브랜드에 있고, 권리자의 요청이 있으면 해당 이미지를 바로 내립니다.</p>
 
-  <p class="backlink"><a href="index.html">← 전체 아이템 보기</a></p>
+  <p class="backlink"><a href="/">← 전체 아이템 보기</a></p>
 </main>
 {footer_html("", site)}
 </body>
@@ -1979,7 +1992,7 @@ def render_privacy(data: dict) -> str:
   <h2>7. 방침 변경</h2>
   <p>이 방침이 바뀌면 이 페이지에 변경 날짜와 내용을 게시합니다.</p>
 
-  <p class="backlink"><a href="index.html">← 전체 아이템 보기</a></p>
+  <p class="backlink"><a href="/">← 전체 아이템 보기</a></p>
 </main>
 {footer_html("", site)}
 </body>
@@ -2028,7 +2041,7 @@ def render_contact(data: dict) -> str:
   <h3>제품 협찬이나 광고를 받으시나요?</h3>
   <p>제휴 링크와 광고로 운영되며, 협찬 여부와 관계없이 확인된 정보를 같은 기준으로 적습니다. 협찬을 받은 글이 생기면 그 사실을 글 상단에 표시합니다.</p>
 
-  <p class="backlink"><a href="index.html">← 전체 아이템 보기</a></p>
+  <p class="backlink"><a href="/">← 전체 아이템 보기</a></p>
 </main>
 {footer_html("", site)}
 </body>
@@ -2101,7 +2114,7 @@ def render_terms(data: dict) -> str:
   <h2>11. 문의처</h2>
   <p>약관·정보 정정·권리 관련 문의: <a href="{e(site["contact_form_url"])}" rel="noopener" target="_blank">문의·정정 요청 폼</a>(Google Forms). 확인 후 2~3일 안에 답변합니다.</p>
 
-  <p class="backlink"><a href="index.html">← 전체 아이템 보기</a> · <a href="about.html">사이트 소개</a> · <a href="privacy.html">개인정보처리방침</a> · <a href="contact.html">문의하기</a></p>
+  <p class="backlink"><a href="/">← 전체 아이템 보기</a> · <a href="about.html">사이트 소개</a> · <a href="privacy.html">개인정보처리방침</a> · <a href="contact.html">문의하기</a></p>
 </main>
 {footer_html("", site)}
 </body>

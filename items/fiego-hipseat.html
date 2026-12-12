@@ -8,7 +8,18 @@
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-  gtag('config', 'G-00SNQX49ZQ');
+  (function () {
+    var url = new URL(window.location.href);
+    var path = url.pathname.replace(/\/index\.html$/, "/");
+    try {
+      if (path !== url.pathname) {
+        window.history.replaceState(null, "", path + url.search + url.hash);
+      }
+    } catch (err) { /* 파일로 열었을 때 등 history를 못 쓰는 환경은 무시 */ }
+    var cfg = {page_path: path + url.search};
+    if (url.origin && url.origin !== "null") cfg.page_location = url.origin + path + url.search;
+    gtag('config', 'G-00SNQX49ZQ', cfg);
+  })();
 </script>
 <title>최화정 힙시트 피에고 가격과 사용법</title>
 <meta name="description" content="최화정이 쿠팡 인생템으로 소개한 힙시트는 피에고 베이비 캐리어 순면 힙시트. 연령·무게·가격 비교.">
@@ -31,23 +42,22 @@
 <link rel="alternate" type="application/rss+xml" title="방송집템 새 글" href="../rss.xml">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c4553b'/%3E%3Ctext x='16' y='23' font-size='17' text-anchor='middle' fill='%23fff'%3E%EC%A7%91%3C/text%3E%3C/svg%3E">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"피에고 베이비 캐리어 순면 힙시트","image":"https://bangsongzip.kr/assets/items/fiego-hipseat.jpg","brand":{"@type":"Brand","name":"피에고(FIEGO)"},"model":"베이비 캐리어 순면 힙시트","description":"최화정이 쿠팡 인생템으로 소개한 힙시트는 피에고 베이비 캐리어 순면 힙시트. 연령·무게·가격 비교.","category":"생활","additionalProperty":[{"@type":"PropertyValue","name":"브랜드","value":"피에고(FIEGO)"},{"@type":"PropertyValue","name":"대상 연령","value":"0~24개월"},{"@type":"PropertyValue","name":"허용 무게","value":"3.5~20kg"},{"@type":"PropertyValue","name":"제품 무게","value":"608g"},{"@type":"PropertyValue","name":"소재","value":"저자극 순면 100%, 무독성 실리콘 논슬립"},{"@type":"PropertyValue","name":"벨트","value":"허리 벨크로 + 안전 버클"},{"@type":"PropertyValue","name":"색상","value":"크림, 버터, 피치, 민트그린, 네이비, 그레이"},{"@type":"PropertyValue","name":"판매가","value":"43,200원 (쿠팡, 2026년 12월 11일 기준)"}],"offers":{"@type":"Offer","url":"https://link.coupang.com/a/joVpKfrjQO","priceCurrency":"KRW","price":43200,"availability":"https://schema.org/InStock","priceValidUntil":"2027-06-30","seller":{"@type":"Organization","name":"쿠팡"}}}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"최화정 힙시트 피에고 가격과 사용법","description":"최화정이 쿠팡 인생템으로 소개한 힙시트는 피에고 베이비 캐리어 순면 힙시트. 연령·무게·가격 비교.","datePublished":"2026-12-12","dateModified":"2026-12-12","inLanguage":"ko-KR","author":{"@type":"Organization","name":"방송집템 편집팀"},"publisher":{"@type":"Organization","name":"방송집템","url":"https://bangsongzip.kr"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://bangsongzip.kr/items/fiego-hipseat.html"},"about":{"@type":"Thing","name":"최화정 유튜브 피에고 순면 힙시트"},"isAccessibleForFree":true}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"방송집템","item":"https://bangsongzip.kr/"},{"@type":"ListItem","position":2,"name":"생활","item":"https://bangsongzip.kr/index.html"},{"@type":"ListItem","position":3,"name":"피에고 순면 힙시트","item":"https://bangsongzip.kr/items/fiego-hipseat.html"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"최화정 힙시트 피에고 가격과 사용법","description":"최화정이 쿠팡 인생템으로 소개한 힙시트는 피에고 베이비 캐리어 순면 힙시트. 연령·무게·가격 비교.","image":["https://bangsongzip.kr/assets/items/fiego-hipseat.jpg"],"datePublished":"2026-12-13","dateModified":"2026-12-13","inLanguage":"ko-KR","articleSection":"생활","keywords":"피에고(FIEGO), 베이비 캐리어 순면 힙시트, 최화정 유튜브, 생활, 피에고 순면 힙시트","author":{"@type":"Organization","name":"방송집템 편집팀"},"publisher":{"@type":"Organization","name":"방송집템","url":"https://bangsongzip.kr"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://bangsongzip.kr/items/fiego-hipseat.html"},"isPartOf":{"@type":"WebSite","name":"방송집템","url":"https://bangsongzip.kr/"},"about":[{"@type":"Thing","name":"피에고 베이비 캐리어 순면 힙시트"},{"@type":"Thing","name":"최화정 유튜브 피에고 순면 힙시트"}],"mentions":[{"@type":"Brand","name":"피에고(FIEGO)"}],"isAccessibleForFree":true}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"방송집템","item":"https://bangsongzip.kr/"},{"@type":"ListItem","position":2,"name":"생활","item":"https://bangsongzip.kr/#%EC%83%9D%ED%99%9C"},{"@type":"ListItem","position":3,"name":"피에고 순면 힙시트","item":"https://bangsongzip.kr/items/fiego-hipseat.html"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"피에고 힙시트는 세탁이 되나요?","acceptedAnswer":{"@type":"Answer","text":"시트 커버는 분리해 손세탁하는 방식입니다. 세탁 전 제품 안내문의 표기 온도를 확인하세요."}},{"@type":"Question","name":"허리 사이즈가 큰 사람도 쓸 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"벨크로와 버클로 허리 둘레를 넓게 조절할 수 있어, 남녀가 함께 쓰는 집에서도 사이즈 조절 부담이 적습니다."}}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 바로가기</a>
 <header class="site-header">
   <div class="wrap header-inner">
-    <a class="brand" href="../index.html">
+    <a class="brand" href="/">
       <span class="brand-mark" aria-hidden="true">집</span>
       <span class="brand-text">방송집템<small>방송에 나온 우리 집 아이템</small></span>
     </a>
     <nav class="site-nav" aria-label="주요 메뉴">
-      <a href="../index.html">전체 아이템</a>
+      <a href="/">전체 아이템</a>
       <a href="../guides/">가이드</a>
-      <a href="../index.html#콘텐츠-원칙" class="nav-method">검증 기준</a>
+      <a href="/#콘텐츠-원칙" class="nav-method">검증 기준</a>
       <a href="../about.html">소개</a>
       <a href="../contact.html">문의</a>
     </nav>
@@ -56,9 +66,9 @@
 
 <main id="main" class="wrap page">
   <nav class="breadcrumb" aria-label="현재 위치">
-    <a href="../index.html">전체 아이템</a>
+    <a href="/">전체 아이템</a>
     <span aria-hidden="true">›</span>
-    <a href="../index.html#생활">생활</a>
+    <a href="/#생활">생활</a>
     <span aria-hidden="true">›</span>
     <span aria-current="page">피에고 순면 힙시트</span>
   </nav>

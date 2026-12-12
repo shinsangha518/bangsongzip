@@ -8,7 +8,18 @@
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-  gtag('config', 'G-00SNQX49ZQ');
+  (function () {
+    var url = new URL(window.location.href);
+    var path = url.pathname.replace(/\/index\.html$/, "/");
+    try {
+      if (path !== url.pathname) {
+        window.history.replaceState(null, "", path + url.search + url.hash);
+      }
+    } catch (err) { /* 파일로 열었을 때 등 history를 못 쓰는 환경은 무시 */ }
+    var cfg = {page_path: path + url.search};
+    if (url.origin && url.origin !== "null") cfg.page_location = url.origin + path + url.search;
+    gtag('config', 'G-00SNQX49ZQ', cfg);
+  })();
 </script>
 <title>프로그램·비교 모음 | 방송집템</title>
 <meta name="description" content="나 혼자 산다·전지적 참견 시점·최화정 유튜브 아이템을 프로그램별로, 고가템과 대체템으로 묶어 정리한 모음입니다.">
@@ -39,14 +50,14 @@
 <a class="skip" href="#main">본문으로 바로가기</a>
 <header class="site-header">
   <div class="wrap header-inner">
-    <a class="brand" href="../index.html">
+    <a class="brand" href="/">
       <span class="brand-mark" aria-hidden="true">집</span>
       <span class="brand-text">방송집템<small>방송에 나온 우리 집 아이템</small></span>
     </a>
     <nav class="site-nav" aria-label="주요 메뉴">
-      <a href="../index.html">전체 아이템</a>
+      <a href="/">전체 아이템</a>
       <a href="../guides/" class="active">가이드</a>
-      <a href="../index.html#콘텐츠-원칙" class="nav-method">검증 기준</a>
+      <a href="/#콘텐츠-원칙" class="nav-method">검증 기준</a>
       <a href="../about.html">소개</a>
       <a href="../contact.html">문의</a>
     </nav>
@@ -55,7 +66,7 @@
 
 <main id="main" class="wrap page">
   <nav class="breadcrumb" aria-label="현재 위치">
-    <a href="../index.html">전체 아이템</a>
+    <a href="/">전체 아이템</a>
     <span aria-hidden="true">›</span>
     <span aria-current="page">프로그램·비교 모음</span>
   </nav>
@@ -152,7 +163,7 @@
   </article>
 
   <section class="related"><h2>전체 아이템 보기</h2><div class="mini-grid">
-    <a class="mini-card" href="../index.html"><span class="badge badge-soft">전체</span><strong>전체 아이템 17개</strong><span class="mini-price">프로그램·카테고리 필터와 검색</span></a>
+    <a class="mini-card" href="/"><span class="badge badge-soft">전체</span><strong>전체 아이템 17개</strong><span class="mini-price">프로그램·카테고리 필터와 검색</span></a>
   </div></section>
 </main>
 

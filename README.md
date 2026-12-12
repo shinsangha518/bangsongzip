@@ -101,12 +101,13 @@ python3 tools/ping_indexnow.py             # sitemap.xml 전체 URL 전송
 ## 페이지에 이미 들어 있는 것
 
 - 모든 페이지: 고유 `title`·`meta description`·`rel=canonical`·OG 태그·`og:image`
-- 구조화 데이터: 홈 `WebSite`+`ItemList`, 아이템 `Product`+`Article`+`BreadcrumbList`+`FAQPage`, 모음 `CollectionPage`+`ItemList`+`BreadcrumbList`+`FAQPage`
+- 구조화 데이터: 홈 `WebSite`+`ItemList`, 아이템 `Article`+`BreadcrumbList`+`FAQPage`, 모음 `CollectionPage`+`ItemList`+`BreadcrumbList`+`FAQPage`
+  - `Product`/`Offer`는 쓰지 않는다(직접 파는 쇼핑몰이 아니라 정보·비교 페이지라 서치콘솔 제품 스니펫·판매자 목록 경고를 만들고, 없는 리뷰·평점·배송·반품 정책을 요구받는다).
 - 아이템 페이지: 첫 구매 CTA **위**의 제휴 고지(쿠팡 파트너스), 목차, 질문형 h2 + 직답, 실제 `<table>`, 출처 목록, 관련 아이템, 비교표 아래 2버튼 CTA(`원본 가격 보기 (109,800원)` / `약 5만 원 아끼는 대안 보기 (58,650원)`)
 - 모든 페이지 목자: 사이트 소개 · 개인정보처리방침 · 이용약관 · 문의하기 (AdSense 심사용 필수 4종)
 - 홈: 검색창·카테고리/프로그램 칩(JS는 필터만 담당, 카드 전체는 HTML에 존재), 전체 요약 표, 검색 결과 0건일 때 추천 3개가 들어간 빈 상태 안내
 - 아이템 상세: 대표 이미지 `fetchpriority="high"`(모바일 LCP), 모바일(≤720px) 하단 구매 바(`실시간 가격 확인` · `대안 보기` · × 닫기)
-- GA4 클릭 이벤트: `click_original_product` · `click_alternative_product`(assets/cta.js), `click_share`(assets/share.js)
+- GA4 클릭 이벤트: `click_original` · `click_alternative`(assets/cta.js), `click_share`(assets/share.js)
 - 광고 자리: 없음. AdSense 승인 전까지 빈 광고 박스를 두지 않는다
 
 ## 발행 전에 해야 할 일 (사람 손이 필요한 부분)
@@ -134,7 +135,8 @@ python3 tools/screenshot.py
 
 Playwright의 기본 브라우저 다운로드가 막혀 있어, Chrome for Testing(`chrome-headless-shell`)을 직접 내려받아
 `CHROME_PATH`(기본값 `/workspace/.cache/cft/...`)로 실행하도록 해 두었습니다. 브라우저가 없는 환경에서는
-`index.html`을 브라우저로 직접 열어 확인하면 됩니다.
+사이트 루트에서 `python3 -m http.server`로 띄워 확인하면 됩니다. 홈 링크가 `/`(루트 기준)라서 `index.html`을
+파일로 직접 열면 홈 링크가 동작하지 않습니다.
 
 ## 2026-12 개편 메모 (전환 구조·데이터·SEO)
 
@@ -148,3 +150,9 @@ Playwright의 기본 브라우저 다운로드가 막혀 있어, Chrome for Test
 - **RSS**: `rss.xml`은 최근 추가 아이템(역순) + 모음 5개를 담습니다. 네이버 서치어드바이저에 `https://bangsongzip.kr/rss.xml`로 제출하면 됩니다.
 - **대체템 없는 아이템**(코베아 엑스온, 다이소 캣아이, 라비킷 캡슐표백제): 3줄 요약에 `확인된 대체템 없음`으로 적고, 원상품 버튼 하나만 둡니다. 라비킷은 세탁세제를 대체템으로 묶지 않았습니다(용도 불일치).
 - **발송 전 점검**: `python3 build.py && python3 verify.py`. Playwright 검수 스크립트는 별도 QA 산출물로만 쓰고 저장소에는 넣지 않습니다.
+
+## 2026-12-13 보완 (서치콘솔 구조화 데이터·GA4 홈 경로)
+
+- **구조화 데이터**: 아이템 페이지의 `Product`+`Offer`를 없애고 `Article` 중심으로 정리했습니다(서치콘솔 제품 스니펫 `review`·`aggregateRating`, 판매자 목록 `category`·`shippingDetails`·`hasMerchantReturnPolicy`·`validFrom` 경고 6건 원천 제거). 리뷰·평점·배송·반품 정책은 사실이 아니므로 넣지 않았습니다. `tools/verify.py`가 `Product`/`Offer`가 다시 들어오면 실패시킵니다.
+- **홈 링크 `/` 통일**: 헤더·메뉴·브레드크럼·backlink의 `index.html`/`../index.html`을 모두 `/`로 바꿨습니다(본문 내 `index.html` 링크 0건). 배포가 도메인 루트(GitHub Pages + `CNAME`)라 `/`가 곧 홈입니다.
+- **GA4 경로 정규화**: `GA4_SNIPPET`이 `/index.html`(하위 폴더 포함)을 `/`(또는 `/guides/`)로 바꿔 `page_path`·`page_location`을 넘기고, gtag 실행 전에 `history.replaceState`로 주소 경로도 정리합니다(config의 `page_location`만으로는 GA4 기본 `page_view`의 문서 주소가 바뀌지 않아 함께 넣었습니다).

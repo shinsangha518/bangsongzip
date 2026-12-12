@@ -8,7 +8,18 @@
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-  gtag('config', 'G-00SNQX49ZQ');
+  (function () {
+    var url = new URL(window.location.href);
+    var path = url.pathname.replace(/\/index\.html$/, "/");
+    try {
+      if (path !== url.pathname) {
+        window.history.replaceState(null, "", path + url.search + url.hash);
+      }
+    } catch (err) { /* 파일로 열었을 때 등 history를 못 쓰는 환경은 무시 */ }
+    var cfg = {page_path: path + url.search};
+    if (url.origin && url.origin !== "null") cfg.page_location = url.origin + path + url.search;
+    gtag('config', 'G-00SNQX49ZQ', cfg);
+  })();
 </script>
 <title>전참시 박은영 미니 버너 코베아 엑스온</title>
 <meta name="description" content="전지적 참견 시점 403회 박은영 셰프가 떡볶이를 끓인 미니 버너는 코베아 엑스온. 쿠팡 48,600원, 스펙과 주의점.">
@@ -31,23 +42,22 @@
 <link rel="alternate" type="application/rss+xml" title="방송집템 새 글" href="../rss.xml">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c4553b'/%3E%3Ctext x='16' y='23' font-size='17' text-anchor='middle' fill='%23fff'%3E%EC%A7%91%3C/text%3E%3C/svg%3E">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"코베아 엑스온(Xon) 휴대용 가스 버너","image":"https://bangsongzip.kr/assets/items/kovea-xon-burner.jpg","brand":{"@type":"Brand","name":"코베아(KOVEA)"},"model":"엑스온(Xon) 테이블탑 스토브","description":"전지적 참견 시점 403회 박은영 셰프가 떡볶이를 끓인 미니 버너는 코베아 엑스온. 쿠팡 48,600원, 스펙과 주의점.","category":"캠핑","additionalProperty":[{"@type":"PropertyValue","name":"브랜드","value":"코베아(KOVEA)"},{"@type":"PropertyValue","name":"제품명","value":"엑스온 휴대용 가스 버너"},{"@type":"PropertyValue","name":"크기","value":"292 × 130 × 256mm"},{"@type":"PropertyValue","name":"무게","value":"1.2kg"},{"@type":"PropertyValue","name":"화구","value":"1구, 내염식"},{"@type":"PropertyValue","name":"사용 가능 조리용기","value":"최대 지름 20cm"},{"@type":"PropertyValue","name":"안전장치","value":"자석식 가버너, 과압 시 가스 자동 이탈"},{"@type":"PropertyValue","name":"쿠팡 판매가","value":"48,600원 (정가 57,000원, 2026년 12월 11일 기준)"},{"@type":"PropertyValue","name":"구매평","value":"2,661개 (2026년 12월 11일 기준)"}],"offers":{"@type":"Offer","url":"https://link.coupang.com/a/joUuE8Inym","priceCurrency":"KRW","price":48600,"availability":"https://schema.org/InStock","priceValidUntil":"2027-06-30","seller":{"@type":"Organization","name":"쿠팡"}}}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"전참시 박은영 미니 버너 코베아 엑스온","description":"전지적 참견 시점 403회 박은영 셰프가 떡볶이를 끓인 미니 버너는 코베아 엑스온. 쿠팡 48,600원, 스펙과 주의점.","datePublished":"2026-12-12","dateModified":"2026-12-12","inLanguage":"ko-KR","author":{"@type":"Organization","name":"방송집템 편집팀"},"publisher":{"@type":"Organization","name":"방송집템","url":"https://bangsongzip.kr"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://bangsongzip.kr/items/kovea-xon-burner.html"},"about":{"@type":"Thing","name":"전지적 참견 시점 코베아 엑스온 가스 버너"},"isAccessibleForFree":true}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"방송집템","item":"https://bangsongzip.kr/"},{"@type":"ListItem","position":2,"name":"캠핑","item":"https://bangsongzip.kr/index.html"},{"@type":"ListItem","position":3,"name":"코베아 엑스온 가스 버너","item":"https://bangsongzip.kr/items/kovea-xon-burner.html"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"전참시 박은영 미니 버너 코베아 엑스온","description":"전지적 참견 시점 403회 박은영 셰프가 떡볶이를 끓인 미니 버너는 코베아 엑스온. 쿠팡 48,600원, 스펙과 주의점.","image":["https://bangsongzip.kr/assets/items/kovea-xon-burner.jpg"],"datePublished":"2026-12-13","dateModified":"2026-12-13","inLanguage":"ko-KR","articleSection":"캠핑","keywords":"코베아(KOVEA), 엑스온(Xon) 테이블탑 스토브, 전지적 참견 시점, 캠핑, 코베아 엑스온 가스 버너","author":{"@type":"Organization","name":"방송집템 편집팀"},"publisher":{"@type":"Organization","name":"방송집템","url":"https://bangsongzip.kr"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://bangsongzip.kr/items/kovea-xon-burner.html"},"isPartOf":{"@type":"WebSite","name":"방송집템","url":"https://bangsongzip.kr/"},"about":[{"@type":"Thing","name":"코베아 엑스온(Xon) 휴대용 가스 버너"},{"@type":"Thing","name":"전지적 참견 시점 코베아 엑스온 가스 버너"}],"mentions":[{"@type":"Brand","name":"코베아(KOVEA)"}],"isAccessibleForFree":true}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"방송집템","item":"https://bangsongzip.kr/"},{"@type":"ListItem","position":2,"name":"캠핑","item":"https://bangsongzip.kr/#%EC%BA%A0%ED%95%91"},{"@type":"ListItem","position":3,"name":"코베아 엑스온 가스 버너","item":"https://bangsongzip.kr/items/kovea-xon-burner.html"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"부탄가스는 포함인가요?","acceptedAnswer":{"@type":"Answer","text":"포함되지 않습니다. 별도로 구매해야 합니다."}},{"@type":"Question","name":"실내에서 써도 되나요?","acceptedAnswer":{"@type":"Answer","text":"제품은 야외용 이동식 부탄연소기로 검사를 받은 제품입니다. 실내에서 쓸 때는 반드시 환기하고 화기 주변을 비워 두세요."}}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 바로가기</a>
 <header class="site-header">
   <div class="wrap header-inner">
-    <a class="brand" href="../index.html">
+    <a class="brand" href="/">
       <span class="brand-mark" aria-hidden="true">집</span>
       <span class="brand-text">방송집템<small>방송에 나온 우리 집 아이템</small></span>
     </a>
     <nav class="site-nav" aria-label="주요 메뉴">
-      <a href="../index.html">전체 아이템</a>
+      <a href="/">전체 아이템</a>
       <a href="../guides/">가이드</a>
-      <a href="../index.html#콘텐츠-원칙" class="nav-method">검증 기준</a>
+      <a href="/#콘텐츠-원칙" class="nav-method">검증 기준</a>
       <a href="../about.html">소개</a>
       <a href="../contact.html">문의</a>
     </nav>
@@ -56,9 +66,9 @@
 
 <main id="main" class="wrap page">
   <nav class="breadcrumb" aria-label="현재 위치">
-    <a href="../index.html">전체 아이템</a>
+    <a href="/">전체 아이템</a>
     <span aria-hidden="true">›</span>
-    <a href="../index.html#캠핑">캠핑</a>
+    <a href="/#캠핑">캠핑</a>
     <span aria-hidden="true">›</span>
     <span aria-current="page">코베아 엑스온 가스 버너</span>
   </nav>

@@ -8,7 +8,18 @@
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-  gtag('config', 'G-00SNQX49ZQ');
+  (function () {
+    var url = new URL(window.location.href);
+    var path = url.pathname.replace(/\/index\.html$/, "/");
+    try {
+      if (path !== url.pathname) {
+        window.history.replaceState(null, "", path + url.search + url.hash);
+      }
+    } catch (err) { /* 파일로 열었을 때 등 history를 못 쓰는 환경은 무시 */ }
+    var cfg = {page_path: path + url.search};
+    if (url.origin && url.origin !== "null") cfg.page_location = url.origin + path + url.search;
+    gtag('config', 'G-00SNQX49ZQ', cfg);
+  })();
 </script>
 <title>개인정보처리방침 | 방송집템</title>
 <meta name="description" content="방송집템의 개인정보 처리 방침, 쿠키와 제3자 광고(Google AdSense) 고지, 제휴 링크 안내.">
@@ -36,14 +47,14 @@
 <a class="skip" href="#main">본문으로 바로가기</a>
 <header class="site-header">
   <div class="wrap header-inner">
-    <a class="brand" href="index.html">
+    <a class="brand" href="/">
       <span class="brand-mark" aria-hidden="true">집</span>
       <span class="brand-text">방송집템<small>방송에 나온 우리 집 아이템</small></span>
     </a>
     <nav class="site-nav" aria-label="주요 메뉴">
-      <a href="index.html">전체 아이템</a>
+      <a href="/">전체 아이템</a>
       <a href="guides/">가이드</a>
-      <a href="index.html#콘텐츠-원칙" class="nav-method">검증 기준</a>
+      <a href="/#콘텐츠-원칙" class="nav-method">검증 기준</a>
       <a href="about.html">소개</a>
       <a href="contact.html">문의</a>
     </nav>
@@ -51,7 +62,7 @@
 </header>
 <main id="main" class="wrap page prose">
   <h1>개인정보처리방침</h1>
-  <p class="lede">시행일: 2026-12-12 · 방송집템(bangsongzip.kr)은 이용자의 개인정보를 최소한으로 처리합니다.</p>
+  <p class="lede">시행일: 2026-12-13 · 방송집템(bangsongzip.kr)은 이용자의 개인정보를 최소한으로 처리합니다.</p>
 
   <h2>1. 수집하는 개인정보</h2>
   <p>이 사이트는 회원가입 기능이 없으며, 이름·전화번호·주민등록번호 같은 개인정보를 직접 수집하지 않습니다. 문의·정정 요청 폼(Google Forms)을 제출하면 작성한 내용과 선택 입력한 연락처가 수집되며, 이는 답변 목적으로만 사용하고 답변이 끝나면 파기합니다. 폼 응답에는 Google의 개인정보처리방침이 함께 적용됩니다.</p>
@@ -74,7 +85,7 @@
   <h2>7. 방침 변경</h2>
   <p>이 방침이 바뀌면 이 페이지에 변경 날짜와 내용을 게시합니다.</p>
 
-  <p class="backlink"><a href="index.html">← 전체 아이템 보기</a></p>
+  <p class="backlink"><a href="/">← 전체 아이템 보기</a></p>
 </main>
 <footer class="site-footer">
   <div class="wrap footer-grid">

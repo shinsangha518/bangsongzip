@@ -8,7 +8,18 @@
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-  gtag('config', 'G-00SNQX49ZQ');
+  (function () {
+    var url = new URL(window.location.href);
+    var path = url.pathname.replace(/\/index\.html$/, "/");
+    try {
+      if (path !== url.pathname) {
+        window.history.replaceState(null, "", path + url.search + url.hash);
+      }
+    } catch (err) { /* 파일로 열었을 때 등 history를 못 쓰는 환경은 무시 */ }
+    var cfg = {page_path: path + url.search};
+    if (url.origin && url.origin !== "null") cfg.page_location = url.origin + path + url.search;
+    gtag('config', 'G-00SNQX49ZQ', cfg);
+  })();
 </script>
 <title>전참시 채령 때비누 알레피아 블랙솝 4만원</title>
 <meta name="description" content="전참시 425회 채령의 때비누로 알려진 알레피아 블랙솝 200ml. 4만 원 가격과 5분 사용법, 더 싼 대안 비교.">
@@ -31,23 +42,22 @@
 <link rel="alternate" type="application/rss+xml" title="방송집템 새 글" href="../rss.xml">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c4553b'/%3E%3Ctext x='16' y='23' font-size='17' text-anchor='middle' fill='%23fff'%3E%EC%A7%91%3C/text%3E%3C/svg%3E">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"알레피아 블랙솝 프랑스 때비누 200ml (사봉 누아르)","image":"https://bangsongzip.kr/assets/items/alepia-black-soap.jpg","brand":{"@type":"Brand","name":"알레피아(Alepia)"},"model":"사봉 누아르 블랙솝 200ml (Savon Noir Recette Authentique)","description":"전참시 425회 채령의 때비누로 알려진 알레피아 블랙솝 200ml. 4만 원 가격과 5분 사용법, 더 싼 대안 비교.","category":"생활","additionalProperty":[{"@type":"PropertyValue","name":"브랜드","value":"알레피아(Alepia, 프랑스)"},{"@type":"PropertyValue","name":"제품명","value":"사봉 누아르 블랙솝 200ml / 200g"},{"@type":"PropertyValue","name":"제형","value":"통에 든 검은색 페이스트"},{"@type":"PropertyValue","name":"전성분","value":"정제수, 포타슘올리베이트, 글리세린, 포타슘하이드록사이드 (4종)"},{"@type":"PropertyValue","name":"원료 특징","value":"올리브오일에서 얻은 비누 성분"},{"@type":"PropertyValue","name":"사용 도구","value":"케사장갑(별도 구매)"},{"@type":"PropertyValue","name":"사용 방식","value":"피부에 바르고 약 5분 뒤 헹군 다음 장갑으로 각질 정리"},{"@type":"PropertyValue","name":"판매가","value":"39,410~44,000원 (2026년 12월 12일 기준)"},{"@type":"PropertyValue","name":"공식몰 평점","value":"4.68점 (리뷰 79건)"}],"offers":{"@type":"Offer","url":"https://smartstore.naver.com/alepia_korea/products/13397778045","priceCurrency":"KRW","price":39410,"availability":"https://schema.org/InStock","priceValidUntil":"2027-06-30","seller":{"@type":"Organization","name":"쿠팡"}}}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"전참시 채령 때비누 알레피아 블랙솝 4만원","description":"전참시 425회 채령의 때비누로 알려진 알레피아 블랙솝 200ml. 4만 원 가격과 5분 사용법, 더 싼 대안 비교.","datePublished":"2026-12-12","dateModified":"2026-12-12","inLanguage":"ko-KR","author":{"@type":"Organization","name":"방송집템 편집팀"},"publisher":{"@type":"Organization","name":"방송집템","url":"https://bangsongzip.kr"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://bangsongzip.kr/items/alepia-black-soap.html"},"about":{"@type":"Thing","name":"전지적 참견 시점 전참시 채령 때비누 알레피아 블랙솝"},"isAccessibleForFree":true}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"방송집템","item":"https://bangsongzip.kr/"},{"@type":"ListItem","position":2,"name":"생활","item":"https://bangsongzip.kr/index.html"},{"@type":"ListItem","position":3,"name":"전참시 채령 때비누 알레피아 블랙솝","item":"https://bangsongzip.kr/items/alepia-black-soap.html"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"전참시 채령 때비누 알레피아 블랙솝 4만원","description":"전참시 425회 채령의 때비누로 알려진 알레피아 블랙솝 200ml. 4만 원 가격과 5분 사용법, 더 싼 대안 비교.","image":["https://bangsongzip.kr/assets/items/alepia-black-soap.jpg"],"datePublished":"2026-12-13","dateModified":"2026-12-13","inLanguage":"ko-KR","articleSection":"생활","keywords":"알레피아(Alepia), 사봉 누아르 블랙솝 200ml (Savon Noir Recette Authentique), 전지적 참견 시점, 생활, 전참시 채령 때비누 알레피아 블랙솝","author":{"@type":"Organization","name":"방송집템 편집팀"},"publisher":{"@type":"Organization","name":"방송집템","url":"https://bangsongzip.kr"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://bangsongzip.kr/items/alepia-black-soap.html"},"isPartOf":{"@type":"WebSite","name":"방송집템","url":"https://bangsongzip.kr/"},"about":[{"@type":"Thing","name":"알레피아 블랙솝 프랑스 때비누 200ml (사봉 누아르)"},{"@type":"Thing","name":"전지적 참견 시점 전참시 채령 때비누 알레피아 블랙솝"}],"mentions":[{"@type":"Brand","name":"알레피아(Alepia)"}],"isAccessibleForFree":true}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"방송집템","item":"https://bangsongzip.kr/"},{"@type":"ListItem","position":2,"name":"생활","item":"https://bangsongzip.kr/#%EC%83%9D%ED%99%9C"},{"@type":"ListItem","position":3,"name":"전참시 채령 때비누 알레피아 블랙솝","item":"https://bangsongzip.kr/items/alepia-black-soap.html"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"전참시 채령 때비누 브랜드는 알레피아가 맞나요?","acceptedAnswer":{"@type":"Answer","text":"MBC 공식 클립에는 브랜드명이 없습니다. 방송 직후 정리 글이 알레피아 블랙솝 200ml로 지목했고, 공식몰도 '채령 때비누'라는 이름으로 같은 제품을 팔고 있어 그렇게 보는 근거가 됩니다. 협찬 공개 자료는 확인되지 않았습니다."}},{"@type":"Question","name":"알레피아 블랙솝 200ml 가격은 얼마인가요?","acceptedAnswer":{"@type":"Answer","text":"2026년 12월 12일 기준 쿠팡 39,420원, 11번가 최저 39,410원, 한국 공식몰 44,000원(정상가 85,000원)입니다. 쿠폰과 배송비에 따라 결제액이 달라집니다."}},{"@type":"Question","name":"케사장갑이 없으면 어떻게 하나요?","acceptedAnswer":{"@type":"Answer","text":"집에 있는 때타월이나 때장갑으로 대신할 수 있습니다. 대신 힘을 조절하기 어려우므로 짧게, 약하게 미는 편이 안전합니다."}},{"@type":"Question","name":"얼굴에도 쓸 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"제조사는 몸 피부 세정용으로 안내합니다. 얼굴은 피부가 얇아 자극이 될 수 있어, 처음에는 팔 안쪽처럼 좁은 부위에서 반응을 확인하는 편이 좋습니다."}},{"@type":"Question","name":"며칠에 한 번 쓰나요?","acceptedAnswer":{"@type":"Answer","text":"브랜드는 주 2~3회 사용을 안내합니다. 매일 쓰면 각질이 과도하게 벗겨져 건조해질 수 있습니다."}}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 바로가기</a>
 <header class="site-header">
   <div class="wrap header-inner">
-    <a class="brand" href="../index.html">
+    <a class="brand" href="/">
       <span class="brand-mark" aria-hidden="true">집</span>
       <span class="brand-text">방송집템<small>방송에 나온 우리 집 아이템</small></span>
     </a>
     <nav class="site-nav" aria-label="주요 메뉴">
-      <a href="../index.html">전체 아이템</a>
+      <a href="/">전체 아이템</a>
       <a href="../guides/">가이드</a>
-      <a href="../index.html#콘텐츠-원칙" class="nav-method">검증 기준</a>
+      <a href="/#콘텐츠-원칙" class="nav-method">검증 기준</a>
       <a href="../about.html">소개</a>
       <a href="../contact.html">문의</a>
     </nav>
@@ -56,9 +66,9 @@
 
 <main id="main" class="wrap page">
   <nav class="breadcrumb" aria-label="현재 위치">
-    <a href="../index.html">전체 아이템</a>
+    <a href="/">전체 아이템</a>
     <span aria-hidden="true">›</span>
-    <a href="../index.html#생활">생활</a>
+    <a href="/#생활">생활</a>
     <span aria-hidden="true">›</span>
     <span aria-current="page">전참시 채령 때비누 알레피아 블랙솝</span>
   </nav>
