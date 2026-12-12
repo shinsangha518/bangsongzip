@@ -423,7 +423,7 @@
       "links": [
         {
           "label": "쿠팡에서 캅카 마인드팝 검색하기",
-          "url": "https://www.coupang.com/np/search?q=%EC%BA%85%EC%B9%B4%20%EB%A7%88%EC%9D%B8%EB%93%9C%ED%8C%9D",
+          "url": "https://link.coupang.com/a/jpwD6bDEwm",
           "kind": "search",
           "note": "쿠팡 검색 결과 페이지(캅카 마인드팝). 판매처별 재고·가격이 다릅니다."
         }
@@ -741,7 +741,7 @@
       "links": [
         {
           "label": "쿠팡에서 트루쿡 사각팬 검색하기",
-          "url": "https://www.coupang.com/np/search?q=%ED%8A%B8%EB%A3%A8%EC%BF%A1%20%EC%82%AC%EA%B0%81%ED%8C%AC",
+          "url": "https://link.coupang.com/a/jpwJeezrXM",
           "kind": "search",
           "note": "쿠팡 검색 결과 페이지(트루쿡 사각팬). 트루쿡은 쿠팡에 공식 브랜드관이 있습니다."
         }
@@ -1375,7 +1375,7 @@
       "links": [
         {
           "label": "쿠팡에서 쿠쿠 저당질 밥솥 6인용 찾기",
-          "url": "https://www.coupang.com/np/search?q=%EC%BF%A0%EC%BF%A0%20%EC%A0%80%EB%8B%B9%EC%A7%88%20%EB%B0%A5%EC%86%A5%206%EC%9D%B8%EC%9A%A9",
+          "url": "https://link.coupang.com/a/jpwLDkeIMK",
           "kind": "search",
           "note": "쿠팡 검색 결과(쿠쿠 저당질 밥솥 6인용). 6인용 CRP-LHLR0610FW가 419,000원에 판매 중입니다."
         },
@@ -2557,7 +2557,7 @@
         },
         {
           "label": "쿠팡에서 르크루제 직사각 접시 찾기",
-          "url": "https://www.coupang.com/np/search?q=%EB%A5%B4%ED%81%AC%EB%A3%A8%EC%A0%9C%20%EC%A7%81%EC%82%AC%EA%B0%81%EC%A0%91%EC%8B%9C",
+          "url": "https://link.coupang.com/a/jpwPaKLIvk",
           "kind": "search",
           "note": "쿠팡 검색 결과(르크루제 직사각 접시). 25cm 재고는 확인하지 못했습니다."
         },
@@ -2750,13 +2750,13 @@
       "links": [
         {
           "label": "쿠팡에서 코멧 양은냄비 보기",
-          "url": "https://www.coupang.com/vp/products/7912121925",
+          "url": "https://link.coupang.com/a/jpwyyX77S0",
           "kind": "product",
           "note": "코멧 국내생산 편수 노란 양은냄비 18cm, 8,990원(2026-12-11 확인)"
         },
         {
           "label": "쿠팡에서 인덕션용 라면냄비 보기",
-          "url": "https://www.coupang.com/vp/products/9357631715",
+          "url": "https://link.coupang.com/a/jpwBwqyK2D",
           "kind": "product",
           "note": "한일스텐레스 인덕션 통3중 누들팟 편수 라면냄비 20cm, 16,080원(2026-12-11 확인)"
         }
@@ -2884,7 +2884,7 @@
         },
         {
           "title": "쿠팡 — 코멧 국내생산 편수 노란 양은냄비 18cm",
-          "url": "https://www.coupang.com/vp/products/7912121925",
+          "url": "https://link.coupang.com/a/jpwyyX77S0",
           "date": "2026-12-11"
         }
       ],
@@ -2900,7 +2900,7 @@
       ],
       "alternative": {
         "name": "한일스텐레스 인덕션 누들팟 20cm",
-        "url": "https://www.coupang.com/vp/products/9357631715",
+        "url": "https://link.coupang.com/a/jpwBwqyK2D",
         "note": "쿠팡 상품 페이지(상품번호 9357631715)."
       },
       "video": {
@@ -2949,7 +2949,7 @@
         },
         {
           "label": "쿠팡에서 알레피아 블랙솝 200ml 보기",
-          "url": "https://www.coupang.com/np/search?q=%EC%95%8C%EB%A0%88%ED%94%BC%EC%95%84%20%EB%B8%94%EB%9E%99%EC%86%9D%20200ml",
+          "url": "https://link.coupang.com/a/jpwVscnVqS",
           "kind": "product",
           "note": "쿠팡 로켓배송 39,420원(무료배송, 2026-12-12 확인)"
         }

@@ -1,5 +1,5 @@
 {
-  "_readme": "쿠팡 파트너스 간편 링크를 아래 값에 넣으면 tools/apply_affiliate_links.py 가 items.json을 교체합니다. 왼쪽 키는 items.json의 원본 URL 또는 아이템 슬러그. 2026-12-12 기준 15개 상품은 items.json에 이미 반영되어 있습니다(값이 채워진 항목).",
+  "_readme": "쿠팡 파트너스 간편 링크를 아래 값에 넣으면 tools/apply_affiliate_links.py 가 items.json을 교체합니다. 왼쪽 키는 items.json의 원본 URL 또는 아이템 슬러그. 2026-12-12 기준 22개 매핑이 items.json에 반영되어 있습니다(값이 채워진 항목).",
   "https://www.coupang.com/vp/products/8266336555": "https://link.coupang.com/a/joT68VWf92",
   "https://www.coupang.com/vp/products/9206656662": "https://link.coupang.com/a/joUpWae7Vs",
   "https://www.coupang.com/vp/products/6541576459": "https://link.coupang.com/a/joUuE8Inym",
@@ -15,9 +15,12 @@
   "https://www.coupang.com/vp/products/8050589464": "https://link.coupang.com/a/joVDsAVWcC",
   "https://www.coupang.com/vp/products/8316207534": "https://link.coupang.com/a/joVG0j6mey",
   "https://www.coupang.com/vp/products/9116099134": "https://link.coupang.com/a/joVI2lGf92",
-  "https://www.coupang.com/vp/products/7912121925": "",
-  "https://www.coupang.com/vp/products/9357631715": "",
-  "https://www.coupang.com/np/search?q=%EC%BA%85%EC%B9%B4%20%EB%A7%88%EC%9D%B8%EB%93%9C%ED%8C%9D": "",
-  "https://www.coupang.com/np/search?q=%ED%8A%B8%EB%A3%A8%EC%BF%A1%20%EC%82%AC%EA%B0%81%ED%8C%AC": "",
-  "https://www.coupang.com/np/search?q=%EC%BA%A3%EC%95%84%EC%9D%B4%20%EC%84%A0%EA%B8%80%EB%9D%BC%EC%8A%A4": ""
+  "https://www.coupang.com/vp/products/7912121925": "https://link.coupang.com/a/jpwyyX77S0",
+  "https://www.coupang.com/vp/products/9357631715": "https://link.coupang.com/a/jpwBwqyK2D",
+  "https://www.coupang.com/np/search?q=%EC%BA%85%EC%B9%B4%20%EB%A7%88%EC%9D%B8%EB%93%9C%ED%8C%9D": "https://link.coupang.com/a/jpwD6bDEwm",
+  "https://www.coupang.com/np/search?q=%ED%8A%B8%EB%A3%A8%EC%BF%A1%20%EC%82%AC%EA%B0%81%ED%8C%AC": "https://link.coupang.com/a/jpwJeezrXM",
+  "https://www.coupang.com/np/search?q=%EC%BA%A3%EC%95%84%EC%9D%B4%20%EC%84%A0%EA%B8%80%EB%9D%BC%EC%8A%A4": "",
+  "https://www.coupang.com/np/search?q=%EC%BF%A0%EC%BF%A0%20%EC%A0%80%EB%8B%B9%EC%A7%88%20%EB%B0%A5%EC%86%A5%206%EC%9D%B8%EC%9A%A9": "https://link.coupang.com/a/jpwLDkeIMK",
+  "https://www.coupang.com/np/search?q=%EB%A5%B4%ED%81%AC%EB%A3%A8%EC%A0%9C%20%EC%A7%81%EC%82%AC%EA%B0%81%EC%A0%91%EC%8B%9C": "https://link.coupang.com/a/jpwPaKLIvk",
+  "https://www.coupang.com/np/search?q=%EC%95%8C%EB%A0%88%ED%94%BC%EC%95%84%20%EB%B8%94%EB%9E%99%EC%86%9D%20200ml": "https://link.coupang.com/a/jpwVscnVqS"
 }
