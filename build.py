@@ -19,6 +19,7 @@ import json
 import re
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent
 DATA_PATH = ROOT / "data" / "items.json"
@@ -310,6 +311,37 @@ def cta_pair_html(item: dict) -> str:
     </div>"""
 
 
+def is_coupang_link(url: str) -> bool:
+    """쿠팡 파트너스·쿠팡 링크인지 — 제휴 고지가 필요한 링크에 sponsored를 붙인다."""
+    host = urlsplit(url).netloc.lower()
+    return host.endswith("coupang.com")
+
+
+def other_merchants_html(item: dict, cta: dict) -> str:
+    """대표 CTA 아래 '다른 구매처' 한 줄 — 눌러서 갈 수 있는 나머지 구매 링크.
+
+    대표 CTA로 쓰인 링크와 대체템 링크는 빼고, 남은 구매처만 한 줄로 놓는다.
+    쿠팡 링크에는 sponsored를 붙이고, 그 밖의 판매처는 외부 링크 속성만 준다.
+    """
+    skip = {cta.get("url")}
+    alt_url = (item.get("alternative") or {}).get("url")
+    if alt_url:
+        skip.add(alt_url)
+
+    anchors = []
+    for link in item.get("links") or []:
+        url = link.get("url") or ""
+        if not url or url in skip:
+            continue
+        skip.add(url)
+        rel = ("sponsored nofollow noopener" if is_coupang_link(url)
+               else "nofollow noopener")
+        anchors.append(f'<a href="{e(url)}" rel="{rel}" target="_blank">{e(link["label"])}</a>')
+    if not anchors:
+        return ""
+    return '<p class="other-merchants">다른 구매처: ' + " · ".join(anchors) + "</p>"
+
+
 def video_block_html(item: dict) -> str:
     """📺 관련 방송·리뷰 영상 — 비교표와 2버튼 CTA 아래에만 놓는다(첫 화면 금지).
 
@@ -487,6 +519,9 @@ def render_item(item: dict, data: dict) -> str:
                   else "click_original_product")
     hero_ga = ga_link_attrs(hero_event, item["slug"], "hero")
     sticky_ga = ga_link_attrs(hero_event, item["slug"], "sticky")
+
+    # 대표 CTA 아래 '다른 구매처' 한 줄(2번째 이후 링크·공식몰 등).
+    other_merchants = other_merchants_html(item, cta)
 
     # 모바일 하단 구매 바 — 대체템이 따로 있으면 두 버튼, 없으면 하나.
     alt_link = item.get("alternative") or {}
@@ -667,6 +702,7 @@ def render_item(item: dict, data: dict) -> str:
         </div>
         <a class="btn btn-primary" href="{e(cta["url"])}" rel="{e(cta["rel"])}" target="_blank" {hero_ga}>{e(cta_label)} →</a>
       </div>
+      {other_merchants}
       {SHARE_BAR}
     </div>
 
