@@ -978,7 +978,7 @@ GUIDE_CATEGORY_ORDER = ("주방", "가전", "생활", "캠핑")
 # 모음 페이지 목록: (slug, 메뉴 이름, 짧은 설명). 아이템 수는 데이터에서 계산한다.
 GUIDE_NAV = [
     ("nahonsan", "나 혼자 산다", "김신영·김대호·유리·공명의 주방·가전·캠핑·생활템"),
-    ("jeonchamsi", "전지적 참견 시점", "이영자·박은영·이국주의 가전·주방·캠핑템"),
+    ("jeonchamsi", "전지적 참견 시점", "이영자·박은영·이국주·채령의 가전·주방·생활템"),
     ("choihwajung-youtube", "최화정 유튜브", "힙시트·수세미·캡슐 표백제"),
     ("value-alternatives", "고가템 vs 대체템", "아이템 가격과 대체템 차액 비교"),
 ]
@@ -1496,7 +1496,7 @@ def render_guide_jeonchamsi(data: dict) -> str:
         "가전": "용량과 조리 모드, 유리 용기 등 세척 방식, 설치 공간",
         "주방": "구성품(팬·냄비·뚜껑)과 열원 지원, 코팅 관리",
         "캠핑": "화력과 무게, 가스 용량, 실내 사용 가능 여부",
-        "생활": "사용 개월 수와 허용 무게, 세탁 방식",
+        "생활": "사용 개월 수·허용 무게·세탁 방식, 성분과 사용 시간",
     }
     crit_rows = [[c, f'{sum(1 for it in items if it["category"] == c)}개', crit_text[c]]
                  for c in GUIDE_CATEGORY_ORDER if any(it["category"] == c for it in items)]
@@ -1533,10 +1533,10 @@ def render_guide_jeonchamsi(data: dict) -> str:
     return render_guide(
         slug="jeonchamsi", data=data,
         title="전지적 참견 시점 화제 주방·가전·캠핑템 정리",
-        description=f"전지적 참견 시점 400·403회에 나온 {names}의 가전·주방·캠핑템 {n}개를 가격·스펙과 함께 정리했습니다.",
+        description=f"전지적 참견 시점에 나온 {names}의 가전·주방·생활템 {n}개를 가격·스펙과 함께 정리했습니다.",
         h1=f"전지적 참견 시점에 나온 주방·가전·캠핑템 {n}개",
         badges=badges,
-        lede=f"이영자의 에어프라이어, 박은영 셰프의 사각팬과 버너, 이국주의 계란찜기까지. {names}의 아이템 {n}개를 모았습니다.",
+        lede=f"이영자의 에어프라이어, 박은영 셰프의 사각팬과 버너, 이국주의 계란찜기, 채령의 찜질방 때비누까지. {names}의 아이템 {n}개를 모았습니다.",
         intro=f"가격대는 {price_range(items)}이고, 10만 원 이하가 {under}개입니다.",
         lead_q="전지적 참견 시점에 나온 아이템은 무엇이 있나?",
         lead_answer=f"{n}개입니다. {category_phrase(items)}이고, 출연자별로는 {person_phrase(items)}입니다.",
