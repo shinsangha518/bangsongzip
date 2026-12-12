@@ -150,8 +150,8 @@ def check_file(path: Path) -> list[str]:
         problems.append(f"{rel}: h2 부족({c.h2})")
     if len(text) < 900:
         problems.append(f"{rel}: 본문 텍스트 부족({len(text)}자)")
-    if "광고 영역" in text and "AdSense" not in raw:
-        problems.append(f"{rel}: 광고 표기 확인 필요")
+    if "광고 영역" in text:
+        problems.append(f"{rel}: 빈 광고 자리(placeholder) 문구 남음")
 
     # 필수 페이지 4종 세트 — 목자에 ‘이용약관’이 모든 페이지에 있어야 한다
     if 'href="terms.html"' not in raw and 'href="../terms.html"' not in raw:
@@ -249,6 +249,90 @@ def main() -> int:
 
     for f in files:
         print(f"  ✓ {f.relative_to(ROOT)} ({f.stat().st_size:,} bytes)")
+
+    # ---- 2026-12 개편 점검 -------------------------------------------------
+    data = json.loads((ROOT / "data" / "items.json").read_text(encoding="utf-8"))
+    n_items = len(data["items"])
+    slugs = [it["slug"] for it in data["items"]]
+
+    # 1) 홈 목록과 데이터 동기화 (17개 전부 노출)
+    index_raw = (ROOT / "index.html").read_text(encoding="utf-8")
+    cards = len(re.findall(r'<article class="card"', index_raw))
+    if cards != n_items:
+        all_problems.append(f"index.html: 홈 카드 {cards}개 ≠ 데이터 {n_items}개")
+    for slug in slugs:
+        if f'href="items/{slug}.html"' not in index_raw:
+            all_problems.append(f"index.html: '{slug}' 카드 링크 없음")
+
+    # 2) 애드센스 placeholder·부풀린 정가 문구 잔존 여부
+    for f in files:
+        raw = f.read_text(encoding="utf-8")
+        for banned in ("광고 영역 (Google AdSense)", "정가 399,000원", "72% 할인", "지금 많이 보는"):
+            if banned in raw:
+                all_problems.append(f"{f.relative_to(ROOT)}: 금지 문구 '{banned}' 발견")
+
+    # 3) 상세 상단 3줄 요약·접힘 목차·모바일 하단 바·GA4 이벤트
+    for f in (ROOT / "items").glob("*.html"):
+        raw = f.read_text(encoding="utf-8")
+        if 'class="vs-summary"' not in raw or raw.count('class="vs-k"') != 3:
+            all_problems.append(f"{f.name}: 원본 vs 대체 3줄 요약 누락")
+        if '<details class="toc" data-toc>' not in raw or 'class="toc-count"' not in raw:
+            all_problems.append(f"{f.name}: 접힘 목차(details) 누락")
+        if 'class="sticky-cta"' not in raw or "sticky-cta-main" not in raw:
+            all_problems.append(f"{f.name}: 모바일 하단 구매 바 누락")
+        if 'class="end-cta"' not in raw:
+            all_problems.append(f"{f.name}: 본문 끝 CTA 누락")
+        if "data-ga-event=\"click_original\"" not in raw and \
+           "data-ga-event=\"click_alternative\"" not in raw:
+            all_problems.append(f"{f.name}: GA4 클릭 이벤트 속성 없음")
+
+    # 4) 카드 대체템 가격 칩 (대체템이 확인된 아이템 수만큼)
+    alt_count = sum(1 for it in data["items"] if (it.get("alternative") or {}).get("url"))
+    if index_raw.count('class="card-alt"') < alt_count:
+        all_problems.append("index.html: 대체템 가격 칩이 대체템 보유 아이템 수보다 적음")
+
+    # 5) 홈 상단 검색창
+    if 'class="hero-search"' not in index_raw or 'id="q"' not in index_raw:
+        all_problems.append("index.html: 홈 상단 검색창 누락")
+
+    # 6) RSS — RSS 2.0, 아이템 + 가이드 포함, 로컬 링크 파일 존재
+    rss = ROOT / "rss.xml"
+    if not rss.exists():
+        all_problems.append("rss.xml: 파일 없음")
+    else:
+        raw = rss.read_text(encoding="utf-8")
+        if "<rss version=\"2.0\"" not in raw:
+            all_problems.append("rss.xml: RSS 2.0 선언 없음")
+        items_in_rss = raw.count("<item>")
+        if items_in_rss != n_items + 5:
+            all_problems.append(f"rss.xml: 항목 {items_in_rss}개 (아이템 {n_items} + 가이드 5 = {n_items + 5} 기대)")
+        if "/guides/value-alternatives.html" not in raw:
+            all_problems.append("rss.xml: 가이드 항목 없음")
+        for loc in re.findall(r"<link>(.*?)</link>", raw):
+            path = loc.replace("https://bangsongzip.kr", "")
+            if path in ("", "/"):
+                target = ROOT / "index.html"
+            elif path.endswith("/"):
+                target = ROOT / path.strip("/") / "index.html"
+            else:
+                target = ROOT / path.lstrip("/")
+            if not target.exists():
+                all_problems.append(f"rss.xml: 파일 없는 링크 {loc}")
+
+    # 7) GA4 이벤트 이름이 JS와 HTML에서 같게 쓰이는지
+    cta_js = (ROOT / "assets" / "cta.js").read_text(encoding="utf-8")
+    if "click_original" not in cta_js or "click_alternative" not in cta_js:
+        all_problems.append("assets/cta.js: GA4 이벤트 이름(click_original/click_alternative) 없음")
+
+    # 8) 운영 설정 보존 (CNAME·GA4·IndexNow)
+    cname = (ROOT / "CNAME").read_text(encoding="utf-8").strip() if (ROOT / "CNAME").exists() else ""
+    if cname != "bangsongzip.kr":
+        all_problems.append(f"CNAME: '{cname}' (bangsongzip.kr 기대)")
+    if "G-00SNQX49ZQ" not in index_raw:
+        all_problems.append("index.html: GA4 ID 누락")
+    key_files = [p for p in ROOT.glob("*.txt") if re.fullmatch(r"[0-9a-f]{32}", p.stem)]
+    if not key_files:
+        all_problems.append("IndexNow 키 파일(*.txt) 없음")
 
     if all_problems:
         print("\n문제 발견:")

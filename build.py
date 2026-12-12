@@ -189,31 +189,180 @@ def is_sold_out(item: dict) -> bool:
     return "품절" in f'{item.get("price", "")} {item.get("price_note", "")}'
 
 
-# 품절 페이지의 대표 CTA 문구 — 살 수 있는 대안으로 보낸다.
-SOLD_OUT_HERO_LABEL = "지금 구매 가능한 유사 스펙 대안 보기"
+def savings_of(item: dict) -> int | None:
+    """원본과 대체템의 차액. 대체템이 없거나 더 비싸면 None(억지 절약액을 만들지 않는다)."""
+    alt_price = alt_price_value(item)
+    if alt_price is None:
+        return None
+    diff = item["price_value"] - alt_price
+    return diff if diff > 0 else None
 
 
-def hero_cta(item: dict) -> dict:
-    """가격 박스의 대표 CTA.
+def original_cta_label(item: dict) -> str:
+    """원상품 버튼 문구 — 가격과 행동을 함께 적는다."""
+    if is_sold_out(item):
+        return f"원본 정보 · 품절 ({item['price']})"
+    merchant = "쿠팡" if is_coupang_link(item["links"][0]["url"]) else "판매처"
+    return f"{merchant} 현재가 확인 · {item['price']}"
 
-    1) 데이터에 hero_cta(문구·링크)가 있으면 그대로 쓴다(품절·비제휴 페이지용).
-    2) 품절인데 대체템 링크가 있으면 그 대체템으로 보낸다.
-    3) 그 밖에는 원래 구매 링크(links[0]).
 
-    kind는 GA4 이벤트 이름을 고를 때 쓴다(original / alternative).
-    """
-    override = item.get("hero_cta") or {}
-    primary = item["links"][0]
-    if override.get("url"):
-        return {"label": override.get("label") or "구매처 확인하기",
-                "url": override["url"], "rel": "nofollow sponsored noopener",
-                "kind": "alternative" if override["url"] != primary["url"] else "original"}
+def alternative_cta_label(item: dict) -> str:
+    """대체템 버튼 문구 — 절약액이 확인되면 절약액, 아니면 실제 가격을 적는다."""
     alt = item.get("alternative") or {}
-    if is_sold_out(item) and alt.get("url"):
-        return {"label": SOLD_OUT_HERO_LABEL, "url": alt["url"],
-                "rel": "nofollow sponsored noopener", "kind": "alternative"}
-    return {"label": primary["label"], "url": primary["url"],
-            "rel": "sponsored nofollow noopener", "kind": "original"}
+    if not alt.get("url"):
+        return ""
+    alt_price = alt_price_value(item)
+    saving = savings_of(item)
+    if saving and alt_price:
+        return f"{savings_phrase(item['price_value'], alt_price)} 아끼는 대체템 보기"
+    if alt_price:
+        return f"대체템 보기 · {won(alt_price)}"
+    return "대체템 보기"
+
+
+def cta_actions(item: dict, placement: str) -> list[dict]:
+    """페이지 CTA 버튼 목록 — 원상품·대체템 순서. 품절과 대체템 유무에 따라 달라진다.
+
+    kind는 GA4 이벤트 이름(click_original / click_alternative)을 고를 때 쓴다.
+    """
+    sold_out = is_sold_out(item)
+    alt = item.get("alternative") or {}
+    primary = item["links"][0]
+    actions: list[dict] = []
+
+    # 원상품 — 품절이면 정보 확인용으로만 남기고, 링크가 검색뿐이면 버튼을 만들지 않는다.
+    # hero_cta가 있으면 '같은 상품의 다른 판매처' 링크·문구를 대표로 쓴다(가격이 확인된 판매처).
+    override = item.get("hero_cta") or {}
+    override_url = override.get("url") or ""
+    if override_url and (override_url == (alt.get("url") or "") or sold_out):
+        override_url = ""
+    if not sold_out:
+        url = override_url or primary["url"]
+        actions.append({
+            "kind": "original", "url": url,
+            "label": override.get("label") if override_url else original_cta_label(item),
+            "rel": "sponsored nofollow noopener" if is_coupang_link(url)
+                   else "nofollow noopener",
+            "short": f"원상품 · {item['price']}",
+            "placement": placement,
+        })
+    elif primary.get("kind") != "search":
+        actions.append({
+            "kind": "original", "url": primary["url"],
+            "label": original_cta_label(item),
+            "rel": "nofollow noopener",
+            "short": "원본 정보",
+            "placement": placement,
+        })
+
+    if alt.get("url"):
+        alt_price = alt_price_value(item)
+        actions.append({
+            "kind": "alternative", "url": alt["url"],
+            "label": alternative_cta_label(item),
+            "rel": "nofollow sponsored noopener",
+            "short": f"대체템 · {won(alt_price)}" if alt_price else "대체템",
+            "placement": placement,
+        })
+    else:
+        override = item.get("hero_cta") or {}
+        if override.get("url") and override["url"] != primary["url"]:
+            actions.append({
+                "kind": "alternative", "url": override["url"],
+                "label": override.get("label") or "대안 보기",
+                "rel": "nofollow sponsored noopener",
+                "short": "대안 보기",
+                "placement": placement,
+            })
+
+    # 품절이면 지금 살 수 있는 쪽이 대표 버튼(primary)이 되지만, 버튼 순서는 원상품·대체템으로 둔다.
+    return actions
+
+
+def primary_kind(item: dict, actions: list[dict]) -> str:
+    """대표(주황) 버튼으로 쓸 종류 — 품절이고 구매 가능한 대안이 있으면 대체템."""
+    if is_sold_out(item) and any(a["kind"] == "alternative" for a in actions):
+        return "alternative"
+    return actions[0]["kind"] if actions else "original"
+
+
+def actions_buttons_html(item: dict, placement: str) -> str:
+    """CTA 버튼 묶음 — 대표(주황) 버튼 하나와 보조(테두리) 버튼."""
+    actions = cta_actions(item, placement)
+    main_kind = primary_kind(item, actions)
+    buttons = []
+    for act in actions:
+        cls = "btn btn-primary" if act["kind"] == main_kind else "btn btn-secondary"
+        buttons.append(
+            f'<a class="{cls}" href="{e(act["url"])}" rel="{act["rel"]}" target="_blank" '
+            f'{ga_link_attrs("click_" + act["kind"], item["slug"], act["placement"])}>'
+            f'{e(act["label"])} →</a>')
+    return "\n          ".join(buttons)
+
+
+def vs_summary_html(item: dict) -> str:
+    """제목 바로 아래 '원본 vs 대체' 3줄 요약 박스."""
+    alt = item.get("alternative") or {}
+    sold_out = is_sold_out(item)
+    alt_price = alt_price_value(item)
+    saving = savings_of(item)
+
+    original = f'{item["card_name"]} · {item["price"]}' + (" · 확인 시점 품절" if sold_out else "")
+    lines = [("원본", original)]
+
+    if alt.get("url"):
+        alt_line = f'{alt["name"]}' + (f' · {won(alt_price)}' if alt_price else "")
+        if saving and alt_price:
+            alt_line += f' · {savings_phrase(item["price_value"], alt_price)} 절약'
+        elif alt_price and alt_price > item["price_value"]:
+            alt_line += " · 원본보다 비쌈"
+        lines.append(("대체템", alt_line))
+    else:
+        lines.append(("대체템", "확인된 대체템 없음"))
+
+    lines.append(("고를 때", item.get("alt_note") or "가격·재고는 판매처에서 확인하세요."))
+    rows = "".join(f'<li><span class="vs-k">{e(k)}</span><span class="vs-v">{e(v)}</span></li>'
+                   for k, v in lines)
+    return f"""<div class="vs-summary">
+        <p class="vs-head">원본 vs 대체 · 3줄 요약</p>
+        <ul class="vs-lines">{rows}</ul>
+      </div>"""
+
+
+def end_cta_html(item: dict, site: dict) -> str:
+    """본문 끝 CTA 재노출 — 글을 다 읽은 사람에게 같은 두 선택지를 다시 준다."""
+    actions = cta_actions(item, "end")
+    if not actions:
+        return ""
+    return f"""
+    <section class="end-cta" aria-labelledby="end-cta-title">
+      <h2 id="end-cta-title">원본과 대체템, 지금 가격으로 확인하기</h2>
+      <p class="end-cta-lead">{e(item.get("alt_note") or "가격과 재고는 판매처에서 확인하세요.")}</p>
+      <div class="end-cta-buttons">
+          {actions_buttons_html(item, "end")}
+      </div>
+      <p class="end-cta-note">가격은 {e(site["price_checked"])} 확인 기준이며, 실제 결제 금액은 판매처에서 확인하세요.</p>
+    </section>"""
+
+
+def sticky_bar_html(item: dict) -> str:
+    """모바일 하단 고정 2버튼 바 — 스크롤하면 [원상품 | 대체템]으로 나타난다."""
+    actions = cta_actions(item, "sticky")
+    if not actions:
+        return ""
+    main_kind = primary_kind(item, actions)
+    buttons = []
+    for act in actions:
+        cls = "sticky-cta-main" if act["kind"] == main_kind else "sticky-cta-alt"
+        buttons.append(
+            f'<a class="{cls}" href="{e(act["url"])}" rel="{act["rel"]}" target="_blank" '
+            f'{ga_link_attrs("click_" + act["kind"], item["slug"], "sticky")}>'
+            f'{e(act["short"])}</a>')
+    body = "\n      ".join(buttons)
+    return f"""<div class="sticky-cta" data-sticky>
+      {body}
+      <button type="button" class="sticky-cta-close" data-sticky-close aria-label="하단 구매 바 닫기">×</button>
+    </div>"""
 
 
 def alt_price_value(item: dict) -> int | None:
@@ -241,11 +390,17 @@ def alt_price_value(item: dict) -> int | None:
 
 
 def savings_phrase(original: int, alt: int) -> str:
-    """차액을 '약 5만 원' / '약 4천 원'처럼 읽기 쉬운 단위로 줄인다."""
+    """차액을 '약 5만 원' / '약 8만 7,000원'처럼 읽기 쉬운 단위로 줄인다."""
     diff = original - alt
-    if diff >= 10000:
-        return f"약 {round(diff / 10000):,}만 원"
-    return f"약 {round(diff / 1000):,}천 원"
+    if diff <= 0:
+        return ""
+    if diff < 10000:
+        return f"약 {diff:,}원"
+    rounded = int(round(diff / 1000)) * 1000
+    man, rest = divmod(rounded, 10000)
+    if rest == 0:
+        return f"약 {man:,}만 원"
+    return f"약 {man:,}만 {rest:,}원"
 
 
 def ga_link_attrs(event: str, slug: str, placement: str) -> str:
@@ -255,59 +410,22 @@ def ga_link_attrs(event: str, slug: str, placement: str) -> str:
 
 
 def cta_pair_html(item: dict) -> str:
-    """비교표 바로 아래 2버튼 CTA — 원본 가격 / 절약 금액이 붙은 대체템."""
-    alt = item.get("alternative") or {}
-    if not alt.get("url") or not item.get("links"):
+    """비교표 바로 아래 CTA — 원본 현재가 / 절약액이 붙은 대체템 버튼을 다시 놓는다."""
+    actions = cta_actions(item, "comparison")
+    if not actions:
         return ""
-    original = item["links"][0]
+    alt = item.get("alternative") or {}
     alt_price = alt_price_value(item)
-    alt_price_text = won(alt_price) if alt_price else ""
-    saving = (savings_phrase(item["price_value"], alt_price)
-              if alt_price and item["price_value"] > alt_price else "")
-    note = alt.get("note", "")
-    note_html = f' {e(note)}' if note else ""
-    lead = f'대체템은 {e(alt["name"])}'
-    if alt_price_text:
-        lead += f"({alt_price_text})"
-
-    orig_ga = ga_link_attrs("click_original_product", item["slug"], "comparison")
-    alt_ga = ga_link_attrs("click_alternative_product", item["slug"], "comparison")
-
-    if is_sold_out(item):
-        primary = (f'<a class="btn btn-primary" href="{e(alt["url"])}" '
-                   f'rel="nofollow sponsored noopener" target="_blank" {alt_ga}>유사 대안 바로 보기 →</a>')
-        secondary = (f'<a class="btn btn-secondary" href="{e(original["url"])}" '
-                     f'rel="nofollow sponsored noopener" target="_blank" {orig_ga}>'
-                     f'원본 상품 정보 보기 ({e(item["price"])}) →</a>')
-        lead += "으로 지금 구매할 수 있습니다. 원본은 확인 시점 품절입니다."
-        if saving:
-            lead += f" 원본 {e(item['price'])}과 비교해 {saving} 적습니다."
-    else:
-        primary = (f'<a class="btn btn-primary" href="{e(original["url"])}" '
-                   f'rel="nofollow sponsored noopener" target="_blank" {orig_ga}>'
-                   f'원본 가격 보기 ({e(item["price"])}) →</a>')
-        lead += "입니다."
-        if saving:
-            label = f'{saving} 아끼는 대안 보기 ({alt_price_text}) →'
-            lead += f" 원본 {e(item['price'])}과 비교해 {saving} 적습니다."
-        elif alt_price_text and alt_price and alt_price >= item["price_value"]:
-            # 대체템이 오히려 비싼 경우 — '가성비'라고 부르지 않는다.
-            label = f'다른 구성 보기 ({alt_price_text}) →'
-        elif alt_price_text:
-            label = f'가성비 대안 보기 ({alt_price_text}) →'
-        else:
-            label = '가성비 대안 보기 →'
-        secondary = (f'<a class="btn btn-secondary" href="{e(alt["url"])}" '
-                     f'rel="nofollow sponsored noopener" target="_blank" {alt_ga}>'
-                     f'{label}</a>')
-
+    saving = savings_of(item)
+    lead = item.get("alt_note") or "가격·재고는 판매처에서 확인하세요."
+    if alt.get("url") and alt_price:
+        lead = f'대체템은 {e(alt["name"])}({won(alt_price)})입니다. ' + lead
     return f"""
     <div class="action-cta">
       <div class="action-cta-buttons">
-        {primary}
-        {secondary}
+        {actions_buttons_html(item, "comparison")}
       </div>
-      <p class="action-cta-note">{lead}{note_html} 가격·재고는 판매처에서 확인하세요.</p>
+      <p class="action-cta-note">{lead} 가격·재고는 판매처에서 확인하세요.</p>
     </div>"""
 
 
@@ -331,7 +449,7 @@ def other_merchants_html(item: dict, cta: dict) -> str:
     anchors = []
     for link in item.get("links") or []:
         url = link.get("url") or ""
-        if not url or url in skip:
+        if not url or url in skip or link.get("kind") == "search":
             continue
         skip.add(url)
         rel = ("sponsored nofollow noopener" if is_coupang_link(url)
@@ -507,33 +625,16 @@ def render_item(item: dict, data: dict) -> str:
     canonical = f'{site["base_url"]}/items/{item["slug"]}.html'
     others = [x for x in data["items"] if x["slug"] != item["slug"]][:3]
 
-    # JSON-LD offers에는 원본 상품 링크를, 가격 박스 CTA에는 hero_cta(품절 대안 포함)를 쓴다.
+    # JSON-LD offers에는 원본 상품 링크를 쓴다(품절이면 정보 페이지).
     cta_primary = item["links"][0]
-    cta = hero_cta(item)
-    cta_label = cta["label"]
     sold_out = is_sold_out(item)
     price_flag = ' <span class="price-flag">품절</span>' if sold_out else ""
 
-    # GA4 — 대표 CTA가 원본 상품인지 대체템인지에 따라 이벤트를 나눈다.
-    hero_event = ("click_alternative_product" if cta.get("kind") == "alternative"
-                  else "click_original_product")
-    hero_ga = ga_link_attrs(hero_event, item["slug"], "hero")
-    sticky_ga = ga_link_attrs(hero_event, item["slug"], "sticky")
-
     # 대표 CTA 아래 '다른 구매처' 한 줄(2번째 이후 링크·공식몰 등).
-    other_merchants = other_merchants_html(item, cta)
-
-    # 모바일 하단 구매 바 — 대체템이 따로 있으면 두 버튼, 없으면 하나.
-    alt_link = item.get("alternative") or {}
-    sticky_alt = ""
-    if alt_link.get("url") and alt_link["url"] != cta["url"]:
-        sticky_alt = (f'\n      <a class="sticky-cta-alt" href="{e(alt_link["url"])}" '
-                      f'rel="nofollow sponsored noopener" target="_blank" '
-                      f'{ga_link_attrs("click_alternative_product", item["slug"], "sticky")}>대안 보기</a>')
-    sticky_bar = f"""<div class="sticky-cta" data-sticky>
-      <a class="sticky-cta-main" href="{e(cta["url"])}" rel="{e(cta["rel"])}" target="_blank" {sticky_ga}>실시간 가격 확인 →</a>{sticky_alt}
-      <button type="button" class="sticky-cta-close" data-sticky-close aria-label="하단 구매 바 닫기">×</button>
-    </div>"""
+    hero_actions = cta_actions(item, "hero")
+    main_url = hero_actions[0]["url"] if hero_actions else cta_primary["url"]
+    other_merchants = other_merchants_html(item, {"url": main_url})
+    sticky_bar = sticky_bar_html(item)
 
     image = item_image(item["slug"])
     image_alt = f'{item["card_name"]} 공식 제품 사진'
@@ -574,10 +675,15 @@ def render_item(item: dict, data: dict) -> str:
     if video_block and not video_placed:
         sections_html.append(video_block)
 
+    # 목차는 기본 접힘(<details>) — 첫 화면에서 본문과 CTA를 가리지 않게 한다.
     video_toc = '<li><a href="#video">관련 방송·리뷰 영상</a></li>' if video_block else ""
-    toc = '<nav class="toc" aria-labelledby="toc-title"><p id="toc-title">이 글에서 확인할 내용</p><ol>' + "".join(toc_items) + \
-          video_toc + \
-          '<li><a href="#faq">자주 묻는 질문</a></li><li><a href="#sources">정보를 확인한 자료</a></li></ol></nav>'
+    toc_count = len(item["sections"]) + (1 if video_block else 0) + 2
+    toc = ('<details class="toc" data-toc>'
+           f'<summary><span class="toc-title">이 글에서 확인할 내용</span>'
+           f'<span class="toc-count">{toc_count}개</span></summary>'
+           '<ol>' + "".join(toc_items) + video_toc +
+           '<li><a href="#faq">자주 묻는 질문</a></li><li><a href="#sources">정보를 확인한 자료</a></li></ol>'
+           '</details>')
 
     related = "".join(
         f"""<a class="mini-card" href="{e(o["slug"])}.html">
@@ -685,6 +791,10 @@ def render_item(item: dict, data: dict) -> str:
             </div>
             <h1>{e(item["h1"])}</h1>
             <p class="lede">{e(item["lede"])}</p>
+            {vs_summary_html(item)}
+            <div class="vs-actions">
+              {actions_buttons_html(item, "hero")}
+            </div>
           </div>{hero_media}
         </div>
       </header>
@@ -700,7 +810,6 @@ def render_item(item: dict, data: dict) -> str:
           <p class="price-big">{e(item["price"])}{price_flag}</p>
           <p class="price-note">{e(item["price_note"])}</p>
         </div>
-        <a class="btn btn-primary" href="{e(cta["url"])}" rel="{e(cta["rel"])}" target="_blank" {hero_ga}>{e(cta_label)} →</a>
       </div>
       {other_merchants}
       {SHARE_BAR}
@@ -724,6 +833,8 @@ def render_item(item: dict, data: dict) -> str:
       </section>
     </div>
 
+    {end_cta_html(item, site)}
+
     <section class="related">
       <h2>이런 아이템도 확인해 보세요</h2>
       <div class="mini-grid">{related}</div>
@@ -743,6 +854,22 @@ def render_item(item: dict, data: dict) -> str:
 # --------------------------------------------------------------------------
 # index page
 # --------------------------------------------------------------------------
+def card_alt_chip(item: dict) -> str:
+    """홈 카드의 대체템 가격 칩 — 대체템이 확인된 아이템만 표시한다."""
+    alt = item.get("alternative") or {}
+    alt_price = alt_price_value(item)
+    saving = savings_of(item)
+    if alt.get("url") and saving and alt_price:
+        return f'\n            <p class="card-alt">대체템 {won(alt_price)} · {savings_phrase(item["price_value"], alt_price)} 절약</p>'
+    if alt.get("url") and alt_price:
+        return f'\n            <p class="card-alt">대체템 {won(alt_price)}</p>'
+    if alt.get("url"):
+        return '\n            <p class="card-alt">대체템 있음</p>'
+    if (item.get("hero_cta") or {}).get("url"):
+        return '\n            <p class="card-alt">구매 가능한 대안 있음</p>'
+    return ""
+
+
 def render_index(data: dict) -> str:
     site = data["site"]
     items = data["items"]
@@ -771,7 +898,7 @@ def render_index(data: dict) -> str:
               <span class="badge badge-soft">{e(it["category"])}</span>
             </div>
             <h3>{e(it["card_name"])}</h3>
-            <p class="card-summary">{e(it["card_summary"])}</p>
+            <p class="card-summary">{e(it["card_summary"])}</p>{card_alt_chip(it)}
             <p class="card-meta">{e(it["person"])} · {e(it["episode"])}</p>
             <p class="card-price">{e(it["price"])}<span>확인 {e(site["price_checked"])}</span></p>{body_close}
           </a>
@@ -814,7 +941,7 @@ def render_index(data: dict) -> str:
     hero_picks = "".join(
         f'<li><a href="items/{e(it["slug"])}.html"><span class="pick-name">{e(it["card_name"])}</span>'
         f'<span class="pick-meta">{e(it["program"])} · {e(it["price"])}</span></a></li>'
-        for it in items[:3]
+        for it in list(reversed(items))[:3]
     )
 
     # 검색·필터 결과가 0건일 때 빈 화면 대신 보여 줄 추천 3개.
@@ -849,6 +976,11 @@ def render_index(data: dict) -> str:
       <p class="eyebrow">방송 보고 검색했던 그 물건</p>
       <h1>TV·유튜브에 나온<br>우리 집 생활·주방·가전템</h1>
       <p class="hero-sub">"저 냄비 어디 거지?" 싶었던 순간을 위해, 방송에 나온 제품의 브랜드·모델명·실제 가격과 가성비 대체 제품을 표로 정리했습니다. 방송 회차와 확인 날짜를 함께 적어 두었습니다.</p>
+      <div class="hero-search">
+        <label for="q" class="sr-only">아이템 검색</label>
+        <input id="q" type="search" placeholder="예: 김신영 냄비, 코베아, 선글라스" autocomplete="off">
+        <span class="search-hint" id="result-count" aria-live="polite"></span>
+      </div>
       <div class="hero-stats">
         <div><strong>{len(items)}</strong><span>정리한 아이템</span></div>
         <div><strong>{len(data["programs"])}</strong><span>방송 프로그램</span></div>
@@ -856,8 +988,8 @@ def render_index(data: dict) -> str:
       </div>
       <p class="hero-check">가격 확인일 {e(site["price_checked"])} · 모든 표에 확인 날짜를 함께 적습니다</p>
       </div>
-      <aside class="hero-pick" aria-label="먼저 둘러볼 만한 아이템">
-        <p class="hero-pick-title">먼저 둘러볼 만한 아이템</p>
+      <aside class="hero-pick" aria-label="최근 추가된 방송템">
+        <p class="hero-pick-title">최근 추가된 방송템</p>
         <ol>
           {hero_picks}
         </ol>
@@ -868,13 +1000,8 @@ def render_index(data: dict) -> str:
 
   <section class="wrap finder" aria-label="아이템 찾기">
     <div class="finder-head">
-      <h2>어떤 아이템을 찾으세요?</h2>
-      <p>프로그램·카테고리로 좁히거나, 제품명·출연자 이름으로 검색하세요.</p>
-    </div>
-    <div class="search-box">
-      <label for="q" class="sr-only">아이템 검색</label>
-      <input id="q" type="search" placeholder="예: 김신영 냄비, 코베아, 선글라스" autocomplete="off">
-      <span class="search-hint" id="result-count" aria-live="polite"></span>
+      <h2>프로그램·카테고리로 좁혀 보기</h2>
+      <p>검색은 위 검색창에서, 아래 칩으로는 프로그램·카테고리를 골라 볼 수 있습니다.</p>
     </div>
     <div class="chips" role="group" aria-label="카테고리 필터">
       <button type="button" class="chip chip-all is-on" data-filter="reset">전체</button>
@@ -1060,9 +1187,6 @@ VALUE_PAIRS = [
     {"high": "scrubdaddy-mommy", "alt": "스크럽대디 스펀지 대디 4종", "alt_price": 7830,
      "keeps": "설거지용 수세미, 1개당 1,958원",
      "loses": "꽃 모양 곡면 세척 설계"},
-    {"high": "lavikit-soktubl-capsule", "alt": "쉬슬러 울트라 액티브 100개입", "alt_price": 8670,
-     "keeps": "캡슐 한 알로 세탁",
-     "loses": "표백·때 제거 목적(쉬슬러는 세탁 세제)"},
 ]
 
 # 더 싼 대체템이 확인되지 않은 아이템
@@ -1071,6 +1195,7 @@ VALUE_NO_ALT = {
     "kapka-mindpop-pan": "2만 원대 — 자체가 최저가",
     "comet-yangen-pot": "인덕션용 20cm 냄비 16,080원(더 비쌈)",
     "daiso-cateye-sunglasses": "확인된 더 싼 대체템 없음",
+    "lavikit-soktubl-capsule": "표백제 대체템 없음(세탁세제는 용도가 다름)",
 }
 
 
@@ -1610,8 +1735,9 @@ def render_guide_choihwajung(data: dict) -> str:
                       ["카테고리", "아이템 수", "고를 때 확인할 점"], crit_rows)),
         ("대체템", "같은 장면을 더 싸게 만들려면",
          '<p>피에고 순면 힙시트(43,200원)는 케라타 Hip Go 폴더블 힙시트(38,800원)와 4,400원 차이입니다. 차이가 크지 않아 소재와 허용 무게로 고르는 편이 낫습니다.</p>'
-         '<p>스크럽마미 3종(18,900원)은 스크럽대디 스펀지 대디 4종(7,830원)으로, 라비킷 캡슐표백제(18,900원)는 쉬슬러 울트라 액티브 100개입(8,670원)과 비교할 수 있습니다. '
-         '다만 쉬슬러는 세탁 세제라서 표백·때 제거 목적을 그대로 대체하지는 못합니다.</p>'
+         '<p>스크럽마미 3종(18,900원)은 스크럽대디 스펀지 대디 4종(7,830원)으로 바꿀 수 있습니다. '
+         '라비킷 캡슐표백제(18,900원)는 세제가 아니라 표백제라서, 일반 세탁세제와 값을 나란히 비교하지 않았습니다. '
+         '표백을 더 싸게 하려면 과탄산소다를 계량해 쓰는 방법이 있습니다.</p>'
          '<p>아이템 전체의 대체템 차액은 <a href="../guides/value-alternatives.html">고가템 vs 대체템 비교표</a>에 모았습니다.</p>'),
         ("주의", "유튜브 아이템을 볼 때 주의할 점",
          '<p>최화정 유튜브는 TV 예능이 아니라 유튜브 채널이라 방송 회차 대신 영상이 공개된 시점을 적었습니다. 같은 제품이라도 영상에서 소개된 구성과 지금 판매되는 구성이 다를 수 있습니다.</p>'
@@ -1723,7 +1849,7 @@ def render_guide_value(data: dict) -> str:
         {"q": "차액에 배송비도 포함되나요?",
          "a": "포함되지 않았습니다. 표의 가격은 판매처 표시가 기준이라 배송비·쿠폰·카드 할인에 따라 실제 결제액은 달라집니다."},
         {"q": "대체템이 없는 아이템은 무엇인가요?",
-         "a": "코베아 엑스온 버너는 확인된 더 싼 대체템이 없고, 캅카 마인드팝과 코멧 양은냄비는 이미 2만 원 이하입니다. 다이소 캣아이 선글라스는 2,000원에 품절 상태입니다."},
+         "a": "코베아 엑스온 버너는 확인된 더 싼 대체템이 없고, 캅카 마인드팝과 코멧 양은냄비는 이미 2만 원 이하입니다. 다이소 캣아이 선글라스는 2,000원에 품절 상태이고, 라비킷 캡슐표백제는 세탁세제와 용도가 달라 대체템으로 묶지 않았습니다."},
     ]
     badges = ('<span class="badge">모음</span><span class="badge badge-soft">가격 비교</span>'
               f'<span class="badge badge-soft">아이템 {total}개</span>')
@@ -2060,17 +2186,39 @@ def render_sitemap(data: dict) -> str:
 
 
 def render_rss(data: dict) -> str:
+    """네이버 서치어드바이저·구글에 제출하는 RSS 2.0 — 아이템과 가이드를 함께 담는다.
+
+    아이템은 데이터에 추가된 순서의 역순(최근 추가분 먼저)으로 놓고, 그 뒤에 모음 페이지를 붙인다.
+    """
     site = data["site"]
     now = datetime.now(KST).strftime("%a, %d %b %Y %H:%M:%S +0900")
     entries = []
-    for it in data["items"]:
+    for it in reversed(data["items"]):
         url = f'{site["base_url"]}/items/{it["slug"]}.html'
         entries.append(f"""  <item>
-    <title>{e(it["h1"])}</title>
+    <title>{e(it["title"])}</title>
     <link>{e(url)}</link>
     <guid isPermaLink="true">{e(url)}</guid>
-    <description>{e(it["lede"])}</description>
+    <description>{e(it["description"])}</description>
     <category>{e(it["category"])}</category>
+    <pubDate>{now}</pubDate>
+  </item>""")
+    guide_titles = {
+        "index.html": ("프로그램·비교 모음", "프로그램별 아이템 모음과 고가템·대체템 비교를 한 페이지에 정리했습니다."),
+        "nahonsan.html": ("나 혼자 산다 주방·가전·캠핑템", "나 혼자 산다에 나온 아이템을 방송 회차·가격과 함께 모았습니다."),
+        "jeonchamsi.html": ("전지적 참견 시점 생활·주방·가전템", "전지적 참견 시점에 나온 아이템을 가격·스펙과 함께 모았습니다."),
+        "choihwajung-youtube.html": ("최화정 유튜브 생활·주방템", "최화정 유튜브에 나온 생활·주방 아이템을 정리했습니다."),
+        "value-alternatives.html": ("고가템 vs 대체템 비교", "방송에 나온 고가템과 더 싼 대체템의 가격 차이를 표로 비교했습니다."),
+    }
+    for name, (title, desc) in guide_titles.items():
+        path = "guides/" if name == "index.html" else f"guides/{name}"
+        url = f'{site["base_url"]}/{path}'
+        entries.append(f"""  <item>
+    <title>{e(title)}</title>
+    <link>{e(url)}</link>
+    <guid isPermaLink="true">{e(url)}</guid>
+    <description>{e(desc)}</description>
+    <category>모음</category>
     <pubDate>{now}</pubDate>
   </item>""")
     return f"""<?xml version="1.0" encoding="UTF-8"?>

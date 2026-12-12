@@ -11,17 +11,18 @@ projects/bangsongzip/
 ├── data/items.json       # 아이템 데이터 (여기만 고치면 됨)
 ├── assets/style.css      # 디자인 (따뜻한 편집샵 톤, 반응형)
 ├── assets/og-cover.png   # OG 공유 이미지 (build.py가 자동 생성)
-├── items/*.html          # 아이템 상세 페이지 16개 (자동 생성)
+├── items/*.html          # 아이템 상세 페이지 17개 (자동 생성)
 ├── guides/*.html         # 프로그램·비교 모음 5개 (자동 생성 · /guides/)
-├── index.html            # 홈: 검색·카테고리/프로그램 필터·카드·요약 표·모음 링크
+├── index.html            # 홈: 상단 검색·카테고리/프로그램 필터·카드(대체템 가격 칩)·요약 표·모음 링크
 ├── about.html            # 사이트 소개 (AdSense 신뢰 페이지)
 ├── privacy.html          # 개인정보처리방침 (쿠키·제3자 광고 고지)
 ├── terms.html            # 이용약관 (정보 한계·제휴 고지·이미지 삭제 요청)
 ├── contact.html          # 문의 (AdSense 신뢰 페이지)
 ├── robots.txt            # Yeti·Googlebot·GPTBot·OAI-SearchBot·PerplexityBot·ClaudeBot 허용
 ├── sitemap.xml
-├── rss.xml
-├── tools/verify.py       # 생성 결과 자체 점검 (구조·JSON-LD·깨진 링크·표·메타 길이)
+├── rss.xml               # RSS 2.0 (아이템 + 가이드, build.py가 생성)
+├── verify.py              # 루트 점검 실행 파일 (tools/verify.py를 그대로 실행)
+├── tools/verify.py       # 생성 결과 자체 점검 (구조·JSON-LD·깨진 링크·표·메타 길이·개편 항목)
 ├── tools/ping_indexnow.py # IndexNow 색인 통보 (sitemap.xml URL 전송)
 ├── {key}.txt             # IndexNow 키 파일 (32자리 hex, 내용 = 키)
 ├── tools/screenshot.py   # 미리보기 PNG 생성 (Playwright + Chrome for Testing)
@@ -37,7 +38,7 @@ projects/bangsongzip/
 
 ```bash
 cd projects/bangsongzip
-python3 build.py && python3 tools/verify.py
+python3 build.py && python3 verify.py
 git add -A && git commit -m "아이템 추가" && git push
 ```
 
@@ -48,7 +49,7 @@ git add -A && git commit -m "아이템 추가" && git push
 ```bash
 cd projects/bangsongzip
 python3 build.py          # 전체 페이지 + sitemap/rss/robots/OG 이미지 재생성
-python3 tools/verify.py   # 점검 (실패 시 종료 코드 1)
+python3 verify.py         # 점검 (실패 시 종료 코드 1 · tools/verify.py와 동일)
 ```
 
 `build.py`는 빌드할 때 `title` 40자·`description` 80자 초과, 표/직답/FAQ 누락, https가 아닌 링크를 경고로 알려 줍니다.
@@ -134,3 +135,16 @@ python3 tools/screenshot.py
 Playwright의 기본 브라우저 다운로드가 막혀 있어, Chrome for Testing(`chrome-headless-shell`)을 직접 내려받아
 `CHROME_PATH`(기본값 `/workspace/.cache/cft/...`)로 실행하도록 해 두었습니다. 브라우저가 없는 환경에서는
 `index.html`을 브라우저로 직접 열어 확인하면 됩니다.
+
+## 2026-12 개편 메모 (전환 구조·데이터·SEO)
+
+- **상세 상단**: 제목·리드 아래에 `원본 vs 대체 · 3줄 요약`(`.vs-summary`)과 분리된 CTA 버튼(`.vs-actions`)을 둡니다. 3번째 줄 문장은 `items.json`의 `alt_note`입니다.
+- **버튼 카피**: 원상품은 `쿠팡 현재가 확인 · 109,800원`, 대체템은 `약 5만 원 아끼는 대체템 보기`처럼 가격·절약액을 붙입니다. 절약액은 `alternative` 비교표의 `가격` 행에서 읽은 값으로만 계산하고, 대체템이 더 비싸면 절약 문구를 만들지 않습니다.
+- **목차**: 상세 목차는 `<details class="toc">`로 기본 접힘입니다.
+- **본문 끝 CTA**: `.end-cta`로 같은 두 버튼을 한 번 더 노출합니다.
+- **모바일(≤768px)**: 스크롤하면 하단에 `[원상품 | 대체템]` 고정 바(`.sticky-cta`)가 나타납니다. `env(safe-area-inset-bottom)`와 `body.has-sticky` padding을 함께 씁니다.
+- **홈**: 검색창을 히어로 상단(`.hero-search`)으로 옮기고, 카드에는 `대체템 58,650원 · 약 5만 1,000원 절약` 칩(`.card-alt`)을 붙입니다.
+- **GA4**: CTA 클릭은 `click_original` / `click_alternative` 두 이벤트로 나뉘고, `placement`(hero·comparison·end·sticky)와 `item_slug`를 함께 보냅니다(`assets/cta.js`).
+- **RSS**: `rss.xml`은 최근 추가 아이템(역순) + 모음 5개를 담습니다. 네이버 서치어드바이저에 `https://bangsongzip.kr/rss.xml`로 제출하면 됩니다.
+- **대체템 없는 아이템**(코베아 엑스온, 다이소 캣아이, 라비킷 캡슐표백제): 3줄 요약에 `확인된 대체템 없음`으로 적고, 원상품 버튼 하나만 둡니다. 라비킷은 세탁세제를 대체템으로 묶지 않았습니다(용도 불일치).
+- **발송 전 점검**: `python3 build.py && python3 verify.py`. Playwright 검수 스크립트는 별도 QA 산출물로만 쓰고 저장소에는 넣지 않습니다.

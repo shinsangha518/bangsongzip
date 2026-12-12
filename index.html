@@ -57,6 +57,11 @@
       <p class="eyebrow">방송 보고 검색했던 그 물건</p>
       <h1>TV·유튜브에 나온<br>우리 집 생활·주방·가전템</h1>
       <p class="hero-sub">"저 냄비 어디 거지?" 싶었던 순간을 위해, 방송에 나온 제품의 브랜드·모델명·실제 가격과 가성비 대체 제품을 표로 정리했습니다. 방송 회차와 확인 날짜를 함께 적어 두었습니다.</p>
+      <div class="hero-search">
+        <label for="q" class="sr-only">아이템 검색</label>
+        <input id="q" type="search" placeholder="예: 김신영 냄비, 코베아, 선글라스" autocomplete="off">
+        <span class="search-hint" id="result-count" aria-live="polite"></span>
+      </div>
       <div class="hero-stats">
         <div><strong>17</strong><span>정리한 아이템</span></div>
         <div><strong>4</strong><span>방송 프로그램</span></div>
@@ -64,10 +69,10 @@
       </div>
       <p class="hero-check">가격 확인일 2026년 12월 12일 · 모든 표에 확인 날짜를 함께 적습니다</p>
       </div>
-      <aside class="hero-pick" aria-label="먼저 둘러볼 만한 아이템">
-        <p class="hero-pick-title">먼저 둘러볼 만한 아이템</p>
+      <aside class="hero-pick" aria-label="최근 추가된 방송템">
+        <p class="hero-pick-title">최근 추가된 방송템</p>
         <ol>
-          <li><a href="items/vitalplant-rollpan.html"><span class="pick-name">바이탈플랜트 롤팬 뉴오리지널</span><span class="pick-meta">나 혼자 산다 · 109,800원</span></a></li><li><a href="items/altenbach-xcucine-4l.html"><span class="pick-name">알텐바흐 엑스쿠첸 저압냄비 4L</span><span class="pick-meta">나 혼자 산다 · 205,000원</span></a></li><li><a href="items/kapka-mindpop-pan.html"><span class="pick-name">캅카 마인드팝 법랑 냄비</span><span class="pick-meta">나 혼자 산다 · 23,000원대부터</span></a></li>
+          <li><a href="items/alepia-black-soap.html"><span class="pick-name">전참시 채령 때비누 알레피아 블랙솝</span><span class="pick-meta">전지적 참견 시점 · 39,410원</span></a></li><li><a href="items/comet-yangen-pot.html"><span class="pick-name">코멧 노란 양은냄비 18cm</span><span class="pick-meta">나 혼자 산다 · 8,990원</span></a></li><li><a href="items/lecreuset-rectangular-plate.html"><span class="pick-name">르크루제 직사각 접시 25cm</span><span class="pick-meta">나 혼자 산다 · 58,500원</span></a></li>
         </ol>
         <a class="hero-pick-all" href="#아이템">전체 17개 보기 →</a>
       </aside>
@@ -76,13 +81,8 @@
 
   <section class="wrap finder" aria-label="아이템 찾기">
     <div class="finder-head">
-      <h2>어떤 아이템을 찾으세요?</h2>
-      <p>프로그램·카테고리로 좁히거나, 제품명·출연자 이름으로 검색하세요.</p>
-    </div>
-    <div class="search-box">
-      <label for="q" class="sr-only">아이템 검색</label>
-      <input id="q" type="search" placeholder="예: 김신영 냄비, 코베아, 선글라스" autocomplete="off">
-      <span class="search-hint" id="result-count" aria-live="polite"></span>
+      <h2>프로그램·카테고리로 좁혀 보기</h2>
+      <p>검색은 위 검색창에서, 아래 칩으로는 프로그램·카테고리를 골라 볼 수 있습니다.</p>
     </div>
     <div class="chips" role="group" aria-label="카테고리 필터">
       <button type="button" class="chip chip-all is-on" data-filter="reset">전체</button>
@@ -106,6 +106,7 @@
             </div>
             <h3>바이탈플랜트 롤팬 뉴오리지널</h3>
             <p class="card-summary">손 대지 않아도 고기가 알아서 뒤집히는 자동회전냄비. 쿠팡 판매가 10만 원대.</p>
+            <p class="card-alt">대체템 58,650원 · 약 5만 1,000원 절약</p>
             <p class="card-meta">김신영 · 653회 (2026년 6월 26일 방송)</p>
             <p class="card-price">109,800원<span>확인 2026년 12월 12일</span></p>
             </div>
@@ -121,7 +122,8 @@
             </div>
             <h3>알텐바흐 엑스쿠첸 저압냄비 4L</h3>
             <p class="card-summary">압력솥처럼 조리하지만 모양은 스텐 냄비. 김치찜 장면에 나온 20만 원대 냄비.</p>
-            <p class="card-meta">김신영 · 2026년 10월 9일 방송</p>
+            <p class="card-alt">대체템 100,450원 · 약 10만 5,000원 절약</p>
+            <p class="card-meta">김신영 · 668회 (2026년 10월 9일 방송)</p>
             <p class="card-price">205,000원<span>확인 2026년 12월 12일</span></p>
             </div>
           </a>
@@ -136,7 +138,8 @@
             </div>
             <h3>캅카 마인드팝 법랑 냄비</h3>
             <p class="card-summary">김치칼국수를 냄비째 식탁에 올린 그 그릇. 2만~3만 원대 튀르키예 법랑.</p>
-            <p class="card-meta">김신영 · 2026년 방송(김치칼국수 장면)</p>
+            <p class="card-alt">대체템 58,650원</p>
+            <p class="card-meta">김신영 · 674회 (2026년 11월 20일 방송)</p>
             <p class="card-price">23,000원대부터<span>확인 2026년 12월 12일</span></p>
             </div>
           </a>
@@ -166,6 +169,7 @@
             </div>
             <h3>트루쿡 세라믹 사각팬 세트</h3>
             <p class="card-summary">손잡이를 떼면 그릇이 되는 사각팬. 셰프가 떡볶이를 담아 낸 제품.</p>
+            <p class="card-alt">대체템 34,900원 · 약 2만 4,000원 절약</p>
             <p class="card-meta">박은영 셰프 · 403회 (2026년 6월 20일 방송)</p>
             <p class="card-price">58,650원<span>확인 2026년 12월 12일</span></p>
             </div>
@@ -180,8 +184,9 @@
               <span class="badge badge-soft">주방</span>
             </div>
             <h3>놋향 방짜유기 전골판</h3>
-            <p class="card-summary">류수영이 쓰는 51만 원대 방짜유기 전골판. 지금은 품절.</p>
-            <p class="card-meta">류수영 · 류수영 편 방송 소개 제품</p>
+            <p class="card-summary">류수영이 쓰는 51만 원대 방짜유기 전골판. 2026년 12월 11일 확인 시점 품절.</p>
+            <p class="card-alt">대체템 52,600원 · 약 46만 1,000원 절약</p>
+            <p class="card-meta">류수영 · 편스토랑 류수영 편 소개 제품 (회차 미확인)</p>
             <p class="card-price">514,000원<span>확인 2026년 12월 12일</span></p>
             </div>
           </a>
@@ -196,7 +201,8 @@
             </div>
             <h3>주코 계란찜기</h3>
             <p class="card-summary">전참시 이국주가 쓴 레트로 계란찜기. 같은 브랜드 올스텐 2단이 3만 원대.</p>
-            <p class="card-meta">이국주 · 2024년 7월 21일 방송</p>
+            <p class="card-alt">대체템 7,900원 · 약 2만 7,000원 절약</p>
+            <p class="card-meta">이국주 · 308회 (2024년 7월 20일 방송)</p>
             <p class="card-price">34,500원<span>확인 2026년 12월 12일</span></p>
             </div>
           </a>
@@ -211,7 +217,8 @@
             </div>
             <h3>다이소 캣아이 선글라스</h3>
             <p class="card-summary">명품으로 오해받은 2,000원 선글라스. 방송 직후 품절.</p>
-            <p class="card-meta">유리(소녀시대) · 2026년 7월 방송분</p>
+            <p class="card-alt">구매 가능한 대안 있음</p>
+            <p class="card-meta">유리(소녀시대) · 655회 (2026년 7월 10일 방송)</p>
             <p class="card-price">2,000원<span>확인 2026년 12월 12일</span></p>
             </div>
           </a>
@@ -226,6 +233,7 @@
             </div>
             <h3>쿠쿠 저당질 밥솥 6인용</h3>
             <p class="card-summary">김신영이 류혜영을 위해 밥을 지을 때 쓴 저당 밥솥. 당질을 빼는 트레이가 핵심.</p>
+            <p class="card-alt">대체템 349,400원 · 약 7만 원 절약</p>
             <p class="card-meta">김신영 · 668회 (2026년 10월 9일 방송)</p>
             <p class="card-price">419,000원<span>확인 2026년 12월 12일</span></p>
             </div>
@@ -241,7 +249,8 @@
             </div>
             <h3>닌자 크리스피 유리 에어프라이어</h3>
             <p class="card-summary">바스켓 대신 내열유리 용기. 요리한 용기째 뚜껑을 닫아 냉장고에 넣는 에어프라이어.</p>
-            <p class="card-meta">이영자 · 400회 (2026년 5월 31일 방송)</p>
+            <p class="card-alt">대체템 72,490원 · 약 8만 7,000원 절약</p>
+            <p class="card-meta">이영자 · 400회 (2026년 5월 30일 방송)</p>
             <p class="card-price">159,230원<span>확인 2026년 12월 12일</span></p>
             </div>
           </a>
@@ -256,6 +265,7 @@
             </div>
             <h3>크레모아 셀레네 캠핑 램프</h3>
             <p class="card-summary">공명이 반딧불 캠핑에서 켠 감성 랜턴. 네 가지 빛과 브리즈 모드가 특징.</p>
+            <p class="card-alt">대체템 50,000원 · 약 1만 8,000원 절약</p>
             <p class="card-meta">공명 · 550회 (2024년 6월 14일 방송)</p>
             <p class="card-price">68,500원<span>확인 2026년 12월 12일</span></p>
             </div>
@@ -271,6 +281,7 @@
             </div>
             <h3>피에고 순면 힙시트</h3>
             <p class="card-summary">최화정이 반려견을 안을 때 쓴다고 밝힌 4만 원대 힙시트. 순면 100%.</p>
+            <p class="card-alt">대체템 38,800원 · 약 4,400원 절약</p>
             <p class="card-meta">최화정 · 쿠팡 인생템 편 (2025년 6월 공개)</p>
             <p class="card-price">43,200원<span>확인 2026년 12월 12일</span></p>
             </div>
@@ -286,6 +297,7 @@
             </div>
             <h3>스크럽대디 스크럽마미 수세미</h3>
             <p class="card-summary">설거지용으로 최화정이 따로 쓴다는 꽃 모양 수세미 3개 세트.</p>
+            <p class="card-alt">대체템 7,830원 · 약 1만 1,000원 절약</p>
             <p class="card-meta">최화정 · 쿠팡 인생템 편 (2025년 6월 공개)</p>
             <p class="card-price">18,900원<span>확인 2026년 12월 12일</span></p>
             </div>
@@ -316,6 +328,7 @@
             </div>
             <h3>르크루제 직사각 접시 25cm</h3>
             <p class="card-summary">김신영이 삼겹살을 담아 낸 빨간 직사각 접시. 스톤웨어 25cm.</p>
+            <p class="card-alt">대체템 6,080원 · 약 5만 2,000원 절약</p>
             <p class="card-meta">김신영 · 653회 (2026년 6월 26일 방송)</p>
             <p class="card-price">58,500원<span>확인 2026년 12월 12일</span></p>
             </div>
@@ -331,6 +344,7 @@
             </div>
             <h3>코멧 노란 양은냄비 18cm</h3>
             <p class="card-summary">김대호 라면 장면의 노란 양은냄비와 같은 규격. 18cm, 뚜껑 포함 8,990원.</p>
+            <p class="card-alt">대체템 16,080원</p>
             <p class="card-meta">김대호 · 588회 (2025년 3월 21일 방송) · 같은 규격의 대안</p>
             <p class="card-price">8,990원<span>확인 2026년 12월 12일</span></p>
             </div>
@@ -346,6 +360,7 @@
             </div>
             <h3>전참시 채령 때비누 알레피아 블랙솝</h3>
             <p class="card-summary">채령이 찜질방에서 꺼낸 검은 페이스트 때비누. 200ml 4만 원 안팎, 5분 세신용.</p>
+            <p class="card-alt">대체템 11,060원 · 약 2만 8,000원 절약</p>
             <p class="card-meta">채령(ITZY) · 425회 (2026년 11월 21일 방송)</p>
             <p class="card-price">39,410원<span>확인 2026년 12월 12일</span></p>
             </div>

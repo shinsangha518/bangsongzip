@@ -1,5 +1,6 @@
 /* 방송집템 — CTA 클릭 계측(GA4)과 모바일 하단 구매 바. 외부 라이브러리 없음.
- * 이벤트: click_original_product / click_alternative_product
+ * 이벤트: click_original(원상폼) / click_alternative(대체템·대안)
+ *  — 어느 버튼이든 data-ga-event 값이 그대로 gtag('event', ...)로 전송된다.
  * (공유 클릭 click_share 는 share.js 에서 보낸다) */
 (function () {
   "use strict";
