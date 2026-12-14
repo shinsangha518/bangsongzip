@@ -88,6 +88,14 @@ SOURCES: dict[str, tuple[str, str, bool]] = {
         "https://thumbnail.coupangcdn.com/thumbnails/remote/640x640ex/image/"
         "1025_amir_coupang_oct_80k/3272/2ec5082192c0c3e1dac09bbdab316d733f621767056cad9b952760e41d73.jpg",
         "코멧 상품 이미지", False),
+    "tefal-secure-neo-4l": (
+        "https://thumbnail8.coupangcdn.com/thumbnails/remote/490x490ex/image/vendor_inventory/"
+        "3462/73f5540a5c5338f9757ad25f30484bcc7c568f865eda1bdfcdf7e8a6d069.jpg",
+        "테팔 공식 판매처 제품 이미지", False),
+    "baesung-bs4332-speaker": (
+        "https://ecimg.cafe24img.com/pg406b16128897048/bsaudiokr/web/product/big/20250612/"
+        "16de0ddf24ec5311f7aa356368aea722.jpg",
+        "배성오디오 공식몰 제품 이미지", False),
 }
 
 

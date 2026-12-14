@@ -1645,10 +1645,17 @@ def render_guide_nahonsan(data: dict) -> str:
     ]
     badges = (f'<span class="badge">모음</span><span class="badge badge-soft">나 혼자 산다</span>'
               f'<span class="badge badge-soft">아이템 {n}개</span>')
+    # 출연자가 늘어날수록 description이 80자를 넘으므로, 넘칠 때만 이름을 줄인다.
+    desc_parts = names.split("·")
+    desc = f"나 혼자 산다에 나온 {names}의 주방·가전·캠핑·생활템 {n}개를 방송 회차·가격과 함께 비교합니다."
+    while len(desc) > 80 and len(desc_parts) > 1:
+        desc_parts.pop()
+        joined = "·".join(desc_parts) + (" 등" if len(desc_parts) < len(names.split("·")) else "")
+        desc = f"나 혼자 산다에 나온 {joined}의 주방·가전·캠핑·생활템 {n}개를 방송 회차·가격과 함께 비교합니다."
     return render_guide(
         slug="nahonsan", data=data,
         title="나 혼자 산다 출연진 주방·가전·캠핑템 총정리",
-        description=f"나 혼자 산다에 나온 {names}의 주방·가전·캠핑·생활템 {n}개를 방송 회차·가격과 함께 비교합니다.",
+        description=desc,
         h1=f"나 혼자 산다에 나온 주방·가전·캠핑템 {n}개 총정리",
         badges=badges,
         lede=f"{names}의 주방·가전·생활·캠핑 아이템 {n}개를 방송 회차와 확인 가격, 상세 페이지 링크로 묶었습니다.",
