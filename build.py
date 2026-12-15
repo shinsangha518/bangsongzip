@@ -221,10 +221,15 @@ def savings_of(item: dict) -> int | None:
 
 
 def original_cta_label(item: dict) -> str:
-    """원상품 버튼 문구 — 가격과 행동을 함께 적는다."""
+    """원상품 버튼 문구 — 가격과 행동을 함께 적는다.
+
+    표시 가격이 쿠팡이 아닌 다른 판매처(컬리 등)에서 확인한 값이면
+    items.json의 price_source로 그 사실을 밝히고 '쿠팡 현재가'라고 쓰지 않는다.
+    """
     if is_sold_out(item):
         return f"원본 정보 · 품절 ({item['price']})"
-    merchant = "쿠팡" if is_coupang_link(item["links"][0]["url"]) else "판매처"
+    merchant = item.get("price_source") or (
+        "쿠팡" if is_coupang_link(item["links"][0]["url"]) else "판매처")
     return f"{merchant} 현재가 확인 · {item['price']}"
 
 
@@ -235,10 +240,12 @@ def alternative_cta_label(item: dict) -> str:
         return ""
     alt_price = alt_price_value(item)
     saving = savings_of(item)
+    source = item.get("alt_price_source") or ""
+    qualifier = f" ({source} 기준)" if source else ""
     if saving and alt_price:
-        return f"{savings_phrase(item['price_value'], alt_price)} 아끼는 대체템 보기"
+        return f"{savings_phrase(item['price_value'], alt_price)} 아끼는 대체템 보기{qualifier}"
     if alt_price:
-        return f"대체템 보기 · {won(alt_price)}"
+        return f"대체템 보기 · {won(alt_price)}{qualifier}"
     return "대체템 보기"
 
 
@@ -334,10 +341,13 @@ def vs_summary_html(item: dict) -> str:
 
     if alt.get("url"):
         alt_line = f'{alt["name"]}' + (f' · {won(alt_price)}' if alt_price else "")
+        source = item.get("alt_price_source") or ""
         if saving and alt_price:
             alt_line += f' · {savings_phrase(item["price_value"], alt_price)} 절약'
         elif alt_price and alt_price > item["price_value"]:
             alt_line += " · 원본보다 비쌈"
+        if source and alt_price:
+            alt_line += f' ({source} 기준)'
         lines.append(("대체템", alt_line))
     else:
         lines.append(("대체템", "확인된 대체템 없음"))
@@ -363,7 +373,7 @@ def end_cta_html(item: dict, site: dict) -> str:
       <div class="end-cta-buttons">
           {actions_buttons_html(item, "end")}
       </div>
-      <p class="end-cta-note">가격은 {e(site["price_checked"])} 확인 기준이며, 실제 결제 금액은 판매처에서 확인하세요.</p>
+      <p class="end-cta-note">가격 확인일은 본문 표에 적었고, 실제 결제 금액은 판매처에서 확인하세요.</p>
     </section>"""
 
 
@@ -538,10 +548,13 @@ def faq_html(faq: list[dict]) -> str:
 
 
 def evidence_html(item: dict) -> str:
+    """'정보를 확인한 자료' 목록 — 쿠팡 링크에는 CTA와 같은 규칙으로 sponsored를 붙인다."""
     rows = []
     for src in item.get("evidence", []):
+        rel = ("sponsored nofollow noopener" if is_coupang_link(src["url"])
+               else "nofollow noopener")
         rows.append(
-            f'<li><a href="{e(src["url"])}" rel="nofollow noopener" target="_blank">'
+            f'<li><a href="{e(src["url"])}" rel="{rel}" target="_blank">'
             f'{e(src["title"])}</a> <span class="meta">{e(src.get("date", ""))}</span></li>'
         )
     return "<ul class=\"sources\">" + "".join(rows) + "</ul>"
@@ -629,7 +642,7 @@ def footer_html(prefix: str, site: dict) -> str:
     </div>
     <div>
       <p class="footer-head">고지</p>
-      <p class="footer-note">이 사이트는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받을 수 있습니다. 가격과 재고는 확인 시점({e(site["price_checked"])}) 기준이며 판매처 사정에 따라 달라집니다.</p>
+      <p class="footer-note">이 사이트는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받을 수 있습니다. 가격과 재고는 글마다 표에 적은 확인일 기준이며 판매처 사정에 따라 달라집니다.</p>
     </div>
   </div>
   <div class="wrap footer-bottom">
@@ -805,17 +818,16 @@ def render_item(item: dict, data: dict) -> str:
             <h1>{e(item["h1"])}</h1>
             <p class="lede">{e(item["lede"])}</p>
             {vs_summary_html(item)}
+            <aside class="disclosure" role="note">
+              <strong>제휴 고지</strong>
+              <p>이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. 가격 확인일은 본문 표에 함께 적었고, 실제 결제 금액은 판매처에서 확인하세요. 아래 내용은 공개 방송 자료와 판매 페이지를 기준으로 정리한 것이며, 제품을 직접 사서 써 본 후기가 아닙니다.</p>
+            </aside>
             <div class="vs-actions">
               {actions_buttons_html(item, "hero")}
             </div>
           </div>{hero_media}
         </div>
       </header>
-
-      <aside class="disclosure" role="note">
-        <strong>제휴 고지</strong>
-        <p>이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. 가격은 {e(site["price_checked"])} 확인 기준이며, 실제 결제 금액은 판매처에서 확인하세요. 아래 내용은 공개 방송 자료와 판매 페이지를 기준으로 정리한 것이며, 제품을 직접 사서 써 본 후기가 아닙니다.</p>
-      </aside>
 
       <div class="price-row">
         <div>
@@ -1954,6 +1966,9 @@ def render_about(data: dict) -> str:
   <h2>정보의 한계</h2>
   <p>가격과 재고는 확인 시점({e(site["price_checked"])})의 판매 페이지 기준이며 이후 바뀔 수 있습니다. 제품 사양은 제조사·판매처 표기를 인용한 것이므로, 구매 전 최종 확인은 판매 페이지에서 해 주세요. 방송 화면 캡처는 사용하지 않으며, 제품 사진은 각 브랜드 공식몰과 공식 판매처가 공개한 제품 이미지를 ‘어떤 제품인지’ 보여 주는 목적으로만 씁니다. 이미지의 권리는 각 브랜드에 있고, 권리자의 요청이 있으면 해당 이미지를 바로 내립니다.</p>
 
+  <h2>문의</h2>
+  <p>제품 정보 정정, 방송 제보, 제휴 문의는 <a href="contact.html">문의하기</a> 페이지의 문의 폼으로 보내 주세요. 폼 대신 메일이 편하면 <a href="mailto:{e(site["contact_email"])}">{e(site["contact_email"])}</a>으로 보내 주시면 됩니다. 확인 후 2~3일 안에 답변드립니다.</p>
+
   <p class="backlink"><a href="/">← 전체 아이템 보기</a></p>
 </main>
 {footer_html("", site)}
@@ -1991,10 +2006,10 @@ def render_privacy(data: dict) -> str:
   <p>사이트 운영 서버 또는 호스팅 사업자가 접속 로그, 브라우저 정보, 접속 시간을 자동으로 기록할 수 있습니다. 이 정보는 통계와 보안 목적으로만 사용합니다.</p>
 
   <h2>5. 이용자의 권리</h2>
-  <p>이용자는 자신의 개인정보 열람·정정·삭제를 요청할 수 있습니다. 문의 메일로 요청하면 지체 없이 처리합니다.</p>
+  <p>이용자는 자신의 개인정보 열람·정정·삭제를 요청할 수 있습니다. 아래 문의처의 문의 폼이나 메일(<a href="mailto:{e(site["contact_email"])}">{e(site["contact_email"])}</a>)로 요청하면 지체 없이 처리합니다.</p>
 
   <h2>6. 문의처</h2>
-  <p>개인정보 관련 문의: <a href="{e(site["contact_form_url"])}" rel="noopener" target="_blank">문의·정정 요청 폼</a>(Google Forms)</p>
+  <p>개인정보 관련 문의: <a href="{e(site["contact_form_url"])}" rel="noopener" target="_blank">문의·정정 요청 폼</a>(Google Forms) · 메일 <a href="mailto:{e(site["contact_email"])}">{e(site["contact_email"])}</a></p>
 
   <h2>7. 방침 변경</h2>
   <p>이 방침이 바뀌면 이 페이지에 변경 날짜와 내용을 게시합니다.</p>
@@ -2026,6 +2041,9 @@ def render_contact(data: dict) -> str:
   <h2>문의·정정 요청 폼</h2>
   <p><a class="btn btn-primary" href="{e(site["contact_form_url"])}" rel="noopener" target="_blank">문의·정정 요청 폼 열기 →</a></p>
   <p class="meta">Google Forms로 접수됩니다. 구글 로그인 없이 보낼 수 있고, 답변은 남겨 주신 연락처나 폼 응답으로 드립니다. 접수 내용은 운영자만 확인합니다.</p>
+
+  <h2>메일로 문의하기</h2>
+  <p>폼 작성이 어렵거나 파일을 함께 보내야 하면 <a href="mailto:{e(site["contact_email"])}">{e(site["contact_email"])}</a>으로 보내 주세요. 제목에 [정정]·[제보]·[제휴] 가운데 하나를 적어 주시면 확인이 빠릅니다. 확인 후 2~3일 안에 답변드립니다.</p>
 
   <h2>이런 내용을 보내 주세요</h2>
   <ul class="tight">
@@ -2067,7 +2085,7 @@ def render_terms(data: dict) -> str:
             ["이용 요금", "무료(회원가입 없음)"],
             ["정보 기준일", f'{site["price_checked"]} 판매 페이지 기준, 이후 가격·재고 변동 가능'],
             ["광고·제휴", "Google AdSense 광고(승인 후 게재), 쿠팡 파트너스 등 제휴 링크 포함"],
-            ["문의·정정", "문의·정정 요청 폼(Google Forms)으로 접수"],
+            ["문의·정정", "문의·정정 요청 폼(Google Forms) 또는 메일로 접수"],
         ],
     })
     return f"""<!DOCTYPE html>
@@ -2119,7 +2137,7 @@ def render_terms(data: dict) -> str:
   <p>이 약관이 바뀌면 변경 내용과 시행 날짜를 이 페이지에 올립니다. 변경된 약관은 게시한 날부터 적용됩니다.</p>
 
   <h2>11. 문의처</h2>
-  <p>약관·정보 정정·권리 관련 문의: <a href="{e(site["contact_form_url"])}" rel="noopener" target="_blank">문의·정정 요청 폼</a>(Google Forms). 확인 후 2~3일 안에 답변합니다.</p>
+  <p>약관·정보 정정·권리 관련 문의: <a href="{e(site["contact_form_url"])}" rel="noopener" target="_blank">문의·정정 요청 폼</a>(Google Forms) 또는 메일 <a href="mailto:{e(site["contact_email"])}">{e(site["contact_email"])}</a>. 확인 후 2~3일 안에 답변합니다.</p>
 
   <p class="backlink"><a href="/">← 전체 아이템 보기</a> · <a href="about.html">사이트 소개</a> · <a href="privacy.html">개인정보처리방침</a> · <a href="contact.html">문의하기</a></p>
 </main>
