@@ -96,6 +96,10 @@ SOURCES: dict[str, tuple[str, str, bool]] = {
         "https://ecimg.cafe24img.com/pg406b16128897048/bsaudiokr/web/product/big/20250612/"
         "16de0ddf24ec5311f7aa356368aea722.jpg",
         "배성오디오 공식몰 제품 이미지", False),
+    "joart-half-tree": (
+        "https://t4a.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/"
+        "14121126485688-d3523aac-3509-42cf-bce4-e915f4bb5f0a.jpg",
+        "조아트 공식 판매처 상품 이미지", False),
 }
 
 
