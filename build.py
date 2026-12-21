@@ -103,6 +103,16 @@ SHARE_BAR = """<div class="share-bar" data-share>
       <p class="share-feedback" role="status" aria-live="polite" hidden></p>
     </div>"""
 
+# 쿠팡 파트너스 대가성 고지 — 심사 기준(게시물 최상단·본문과 구별되는 큰 글자·눈에 띄는 색·
+# 조건부 표현 없는 명확한 문구)에 맞춰 아이템·가이드·홈의 첫 부분에 같은 배너를 둔다.
+PARTNER_DISCLOSURE_TEXT = "이 게시물은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
+
+
+def disclosure_top_html() -> str:
+    return ('<aside class="disclosure disclosure-top" role="note">'
+            '<strong>제휴 고지</strong>'
+            f'<p>{e(PARTNER_DISCLOSURE_TEXT)}</p></aside>')
+
 
 # --------------------------------------------------------------------------
 # helpers
@@ -642,7 +652,7 @@ def footer_html(prefix: str, site: dict) -> str:
     </div>
     <div>
       <p class="footer-head">고지</p>
-      <p class="footer-note">이 사이트는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받을 수 있습니다. 가격과 재고는 글마다 표에 적은 확인일 기준이며 판매처 사정에 따라 달라집니다.</p>
+      <p class="footer-note">이 사이트는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. 가격과 재고는 글마다 표에 적은 확인일 기준이며 판매처 사정에 따라 달라집니다.</p>
     </div>
   </div>
   <div class="wrap footer-bottom">
@@ -807,6 +817,7 @@ def render_item(item: dict, data: dict) -> str:
 
   <article>
     <div class="item-head">
+      {disclosure_top_html()}
       <header class="item-hero-head">
         <div class="item-hero">
           <div class="item-hero-copy">
@@ -818,9 +829,9 @@ def render_item(item: dict, data: dict) -> str:
             <h1>{e(item["h1"])}</h1>
             <p class="lede">{e(item["lede"])}</p>
             {vs_summary_html(item)}
-            <aside class="disclosure" role="note">
-              <strong>제휴 고지</strong>
-              <p>이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. 가격 확인일은 본문 표에 함께 적었고, 실제 결제 금액은 판매처에서 확인하세요. 아래 내용은 공개 방송 자료와 판매 페이지를 기준으로 정리한 것이며, 제품을 직접 사서 써 본 후기가 아닙니다.</p>
+            <aside class="price-disclaimer" role="note">
+              <strong>가격 안내</strong>
+              <p>가격 확인일은 본문 표에 함께 적었고, 실제 결제 금액은 판매처에서 확인하세요. 아래 내용은 공개 방송 자료와 판매 페이지를 기준으로 정리한 것이며, 제품을 직접 사서 써 본 후기가 아닙니다.</p>
             </aside>
             <div class="vs-actions">
               {actions_buttons_html(item, "hero")}
@@ -995,6 +1006,9 @@ def render_index(data: dict) -> str:
 {header_html("", "home")}
 
 <main id="main">
+  <div class="wrap">
+    {disclosure_top_html()}
+  </div>
   <section class="hero">
     <div class="wrap hero-inner hero-grid">
       <div class="hero-copy">
@@ -1430,8 +1444,8 @@ def render_guide(*, slug: str, data: dict, title: str, description: str, h1: str
         f'      </section>'
         for anchor, heading, inner in sections
     )
-    disclosure = (
-        '<aside class="disclosure" role="note"><strong>가격 고지</strong>'
+    price_note = (
+        '<aside class="price-disclaimer" role="note"><strong>가격 안내</strong>'
         f'<p>이 페이지의 가격은 {e(site["price_checked"])} 판매 페이지 기준이며 판매처 사정에 따라 달라집니다. '
         '아이템 상세 페이지의 구매 링크는 쿠팡 파트너스 등 제휴 링크를 포함하며, '
         '링크를 통해 구매해도 소비자가 내는 금액은 달라지지 않습니다.</p></aside>'
@@ -1458,13 +1472,15 @@ def render_guide(*, slug: str, data: dict, title: str, description: str, h1: str
   </nav>
 
   <article>
+    {disclosure_top_html()}
+
     <header class="item-head">
       <div class="badges">{badges}</div>
       <h1>{e(h1)}</h1>
       <p class="lede">{e(lede)}</p>
     </header>
 
-    {disclosure}
+    {price_note}
 
     {guide_toc(toc)}
 
@@ -1537,6 +1553,8 @@ def render_guide_hub(data: dict) -> str:
   </nav>
 
   <article>
+    {disclosure_top_html()}
+
     <header class="item-head">
       <div class="badges">
         <span class="badge">모음</span>
@@ -1547,7 +1565,7 @@ def render_guide_hub(data: dict) -> str:
       <p class="lede">프로그램별로 아이템을 모아 보고, 고가템과 대체템의 가격 차이를 한 표에서 비교할 수 있게 정리했습니다.</p>
     </header>
 
-    <aside class="disclosure" role="note"><strong>가격 고지</strong>
+    <aside class="price-disclaimer" role="note"><strong>가격 안내</strong>
       <p>모든 모음의 가격은 {e(site["price_checked"])} 판매 페이지 기준입니다. 아이템 상세 페이지의 구매 링크는 쿠팡 파트너스 등 제휴 링크를 포함합니다.</p>
     </aside>
 
@@ -2000,7 +2018,7 @@ def render_privacy(data: dict) -> str:
   <p>이 사이트는 쿠팡 파트너스 등 제휴 링크로 운영되며, Google AdSense 등 제3자 광고를 게재할 수 있습니다. 광고를 게재할 경우 Google을 포함한 제3자 광고 사업자는 쿠키를 사용해 이용자가 이 사이트나 다른 사이트를 방문한 기록을 바탕으로 광고를 게재할 수 있습니다. Google의 광고 쿠키 사용으로 Google과 파트너가 이용자에게 적합한 광고를 제공합니다. 이용자는 <a href="https://www.google.com/settings/ads" rel="nofollow noopener" target="_blank">Google 광고 설정</a>에서 맞춤 광고를 해제할 수 있고, <a href="https://www.aboutads.info" rel="nofollow noopener" target="_blank">www.aboutads.info</a>에서 제3자 광고 사업자의 쿠키 사용을 거부할 수 있습니다. 방문 통계는 Google Analytics 4로 수집하며 이때에도 쿠키가 사용됩니다. 브라우저에서 쿠키를 차단하면 통계 수집이 제한됩니다.</p>
 
   <h2>3. 제휴 링크</h2>
-  <p>이 사이트의 구매 링크에는 쿠팡 파트너스 등 제휴 링크가 포함됩니다. 링크를 통해 구매하면 사이트가 판매처로부터 일정액의 수수료를 받을 수 있으며, 이용자가 지불하는 금액은 달라지지 않습니다. 외부 판매처의 개인정보 처리에는 해당 사이트의 방침이 적용됩니다.</p>
+  <p>이 사이트의 구매 링크에는 쿠팡 파트너스 등 제휴 링크가 포함됩니다. 링크를 통해 구매하면 사이트가 판매처로부터 일정액의 수수료를 받으며, 이용자가 지불하는 금액은 달라지지 않습니다. 외부 판매처의 개인정보 처리에는 해당 사이트의 방침이 적용됩니다.</p>
 
   <h2>4. 접속 기록</h2>
   <p>사이트 운영 서버 또는 호스팅 사업자가 접속 로그, 브라우저 정보, 접속 시간을 자동으로 기록할 수 있습니다. 이 정보는 통계와 보안 목적으로만 사용합니다.</p>
@@ -2112,7 +2130,7 @@ def render_terms(data: dict) -> str:
   <p>사이트의 가격·재고·스펙은 작성 시점에 공개된 판매 페이지와 브랜드 자료를 대조해 적은 값입니다. 확인 날짜를 함께 적고 있으나 상품 가격과 재고는 판매처 사정으로 언제든 바뀝니다. 따라서 사이트의 정보는 구매 판단의 참고 자료이며, 최종 가격·구성·배송 조건은 구매 전 판매처 페이지에서 확인해야 합니다. 방송 화면만으로 브랜드를 단정하기 어려운 경우에는 그 한계를 글에 함께 적습니다.</p>
 
   <h2>4. 제휴 링크와 광고</h2>
-  <p>사이트는 쿠팡 파트너스 등 제휴 마케팅으로 운영되며, Google AdSense 광고는 게재가 승인되면 함께 표시됩니다. 글 안의 구매 링크 가운데 일부는 제휴 링크이며, 이용자가 그 링크를 통해 구매하면 사이트가 판매처로부터 일정액의 수수료를 받을 수 있습니다. 이때 이용자가 실제로 지불하는 금액은 달라지지 않습니다. 제휴 여부와 관계없이 확인된 정보를 같은 기준으로 적고, 대가를 받고 쓴 글에는 그 사실을 글에 표시합니다.</p>
+  <p>사이트는 쿠팡 파트너스 등 제휴 마케팅으로 운영되며, Google AdSense 광고는 게재가 승인되면 함께 표시됩니다. 글 안의 구매 링크 가운데 일부는 제휴 링크이며, 이용자가 그 링크를 통해 구매하면 사이트가 판매처로부터 일정액의 수수료를 받습니다. 이때 이용자가 실제로 지불하는 금액은 달라지지 않습니다. 제휴 여부와 관계없이 확인된 정보를 같은 기준으로 적고, 대가를 받고 쓴 글에는 그 사실을 글에 표시합니다.</p>
 
   <h2>5. 지식재산권과 제품 이미지</h2>
   <p>사이트가 직접 작성한 글과 표의 저작권은 사이트 운영자에게 있습니다. 제품 사진은 각 브랜드와 공식 판매처가 공개한 이미지를 ‘어떤 제품인지’ 보여 주는 목적으로만 사용하며, 이미지의 권리는 각 권리자에게 있습니다. 권리자가 게시 중단을 요청하면 확인 후 해당 이미지나 내용을 지체 없이 내립니다. 요청은 <a href="{e(site["contact_form_url"])}" rel="noopener" target="_blank">문의·정정 요청 폼</a>으로 페이지 주소와 사유를 적어 보내 주세요.</p>

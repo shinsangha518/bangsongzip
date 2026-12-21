@@ -278,6 +278,31 @@ a:hover { text-decoration: underline; }
 .disclosure strong { display: block; font-size: 12px; letter-spacing: .06em; color: var(--sage); margin-bottom: 4px; }
 .disclosure p { margin: 0; }
 
+/* 최상단 대가성 고지 — 쿠팡 파트너스 심사 기준: 본문보다 큰 글자·굵게·눈에 띄는 색·테두리 */
+.disclosure-top {
+  margin: 0 0 18px; padding: 14px 18px;
+  background: #fff1eb; border: 2px solid var(--accent); border-left-width: 6px;
+  border-radius: 12px; color: #b33b20;
+  font-size: 18px; font-weight: 700; line-height: 1.55;
+}
+.disclosure-top strong {
+  display: inline-block; margin: 0 0 5px; padding: 2px 8px;
+  background: var(--accent); color: #fff; border-radius: 6px;
+  font-size: 12px; font-weight: 700; letter-spacing: .06em; line-height: 1.5;
+}
+.disclosure-top p { margin: 0; color: #b33b20; }
+.wrap > .disclosure-top { margin-top: 18px; }
+
+/* 구매 버튼 위 가격·비체험 안내 — 대가성 고지와 분리해 작게 */
+.price-disclaimer {
+  margin: 18px 0 0; padding: 12px 14px;
+  background: var(--paper-2); border-left: 3px solid var(--line); border-radius: 0 10px 10px 0;
+  font-size: 13px; color: var(--ink-soft);
+}
+.price-disclaimer strong { display: block; font-size: 12px; letter-spacing: .06em; color: var(--muted); margin-bottom: 3px; }
+.price-disclaimer p { margin: 0; }
+.page > article > .disclosure-top + .item-head { margin-top: 18px; }
+
 .article-body { max-width: 860px; }
 
 .toc {
@@ -400,6 +425,7 @@ tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
   thead th, tbody th, tbody td { padding: 9px 10px; }
   .brand-text small { display: none; }
   .item-head h1 { font-size: 1.55rem; }
+  .disclosure-top { font-size: 17px; padding: 13px 15px; }
 }
 
 /* summary table lead */
