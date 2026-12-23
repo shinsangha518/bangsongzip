@@ -100,6 +100,9 @@ SOURCES: dict[str, tuple[str, str, bool]] = {
         "https://t4a.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/"
         "14121126485688-d3523aac-3509-42cf-bce4-e915f4bb5f0a.jpg",
         "조아트 공식 판매처 상품 이미지", False),
+    "retro-phone-handset": (
+        "https://ads-partners.coupang.com/image1/oKIq-tOiWAA-f53goLSL1QiRli-4AvpyDstN5Sfd7a1SRMPtGsmTBobgxdZ4Is2wc1yDUNFP_eufTSaBRfbTvjmHonabwuaEF1R2eXGVcI1q9rh1T7sBgiMnvkqp0VfRSMjqmZU-ET5bxatu2BEdqpV6aQ3gHbmv7rzS_yoSOwTefTcWKfB1cuTbilOMA2YXHJGYDsOeI5J1yExoDOJWv_ZMNiJP14SV4y56T4-FhLRunb-h-kEC6FXmO42VasFh98vAboyXXqiLVGM_qMPdyrS3ykbNLEhuvyOHVFfkPJtbLdde6o4RkWk7rITVqCHhPnlJZ6K1gO2fa1GEIIvkyYfWFDgGGnjRzMMhc1MuOFZvODStfZf63eHPo7fEfmv9-KjWQUTzHCx8NSwdATLCYUw5XgRC6Q-_MNTedipIVo7Xyk_0CvXywW2YaTKIgvjYM_zlipTuHR6BOEBfNDqPrLCs48Anc-Rmke7YKFqQBO5BIDK2VWmtcPxXLmLUUZAl4vcBI7lnVXR84XyzWaTzPA3GbDg0AGzj",
+        "UB(유비코퍼레이션) 공식 판매처(쿠팡) 제품 이미지", False),
 }
 
 

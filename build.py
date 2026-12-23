@@ -60,6 +60,7 @@ IMAGE_CREDIT = {
     "lecreuset-rectangular-plate": "르크루제 공식몰 제품 이미지",
     "comet-yangen-pot": "코멧 상품 이미지",
     "joart-half-tree": "조아트 공식 판매처(쿠팡) 제품 이미지",
+    "retro-phone-handset": "UB(유비코퍼레이션) 공식 판매처(쿠팡) 제품 이미지",
 }
 
 KST = timezone(timedelta(hours=9))
@@ -1230,6 +1231,9 @@ VALUE_PAIRS = [
     {"high": "joart-half-tree", "alt": "YGGDRAVA 크리스마스 하프벽트리 풀세트", "alt_price": 17890,
      "keeps": "벽에 거는 하프(반쪽) 트리, 전구·장식 풀세트",
      "loses": "1M·1.5M 높이와 스탠딩·창가·쇼윈도 4WAY 설치"},
+    {"high": "retro-phone-handset", "alt": "자유생활 레트로 USB-C 전화기", "alt_price": 9900,
+     "keeps": "USB-C 유선 수화기 통화, 로켓배송",
+     "loses": "모델명 UB-RT1·KC 인증 표기와 8색 구성(자유생활 4색), 확인된 사용 후기"},
 ]
 
 # 더 싼 대체템이 확인되지 않은 아이템
