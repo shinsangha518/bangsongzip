@@ -347,8 +347,8 @@ def main() -> int:
             all_problems.append(f"{f.name}: 모바일 하단 구매 바 누락")
         if 'class="end-cta"' not in raw:
             all_problems.append(f"{f.name}: 본문 끝 CTA 누락")
-        if "data-ga-event=\"click_original\"" not in raw and \
-           "data-ga-event=\"click_alternative\"" not in raw:
+        if "data-ga-event=\"click_original_product\"" not in raw and \
+           "data-ga-event=\"click_alternative_product\"" not in raw:
             all_problems.append(f"{f.name}: GA4 클릭 이벤트 속성 없음")
 
     # 4) 카드 대체템 가격 칩 (대체템이 확인된 아이템 수만큼)
@@ -386,8 +386,8 @@ def main() -> int:
 
     # 7) GA4 이벤트 이름이 JS와 HTML에서 같게 쓰이는지
     cta_js = (ROOT / "assets" / "cta.js").read_text(encoding="utf-8")
-    if "click_original" not in cta_js or "click_alternative" not in cta_js:
-        all_problems.append("assets/cta.js: GA4 이벤트 이름(click_original/click_alternative) 없음")
+    if "click_original_product" not in cta_js or "click_alternative_product" not in cta_js:
+        all_problems.append("assets/cta.js: GA4 이벤트 이름(click_original_product/click_alternative_product) 없음")
 
     # 8) 운영 설정 보존 (CNAME·GA4·IndexNow)
     cname = (ROOT / "CNAME").read_text(encoding="utf-8").strip() if (ROOT / "CNAME").exists() else ""

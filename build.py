@@ -264,7 +264,7 @@ def alternative_cta_label(item: dict) -> str:
 def cta_actions(item: dict, placement: str) -> list[dict]:
     """페이지 CTA 버튼 목록 — 원상품·대체템 순서. 품절과 대체템 유무에 따라 달라진다.
 
-    kind는 GA4 이벤트 이름(click_original / click_alternative)을 고를 때 쓴다.
+    kind는 GA4 이벤트 이름(click_original_product / click_alternative_product)을 고를 때 쓴다.
     """
     sold_out = is_sold_out(item)
     alt = item.get("alternative") or {}
@@ -336,7 +336,7 @@ def actions_buttons_html(item: dict, placement: str) -> str:
         cls = "btn btn-primary" if act["kind"] == main_kind else "btn btn-secondary"
         buttons.append(
             f'<a class="{cls}" href="{e(act["url"])}" rel="{act["rel"]}" target="_blank" '
-            f'{ga_link_attrs("click_" + act["kind"], item["slug"], act["placement"])}>'
+            f'{ga_link_attrs("click_" + act["kind"] + "_product", item["slug"], act["placement"])}>'
             f'{e(act["label"])} →</a>')
     return "\n          ".join(buttons)
 
@@ -400,7 +400,7 @@ def sticky_bar_html(item: dict) -> str:
         cls = "sticky-cta-main" if act["kind"] == main_kind else "sticky-cta-alt"
         buttons.append(
             f'<a class="{cls}" href="{e(act["url"])}" rel="{act["rel"]}" target="_blank" '
-            f'{ga_link_attrs("click_" + act["kind"], item["slug"], "sticky")}>'
+            f'{ga_link_attrs("click_" + act["kind"] + "_product", item["slug"], "sticky")}>'
             f'{e(act["short"])}</a>')
     body = "\n      ".join(buttons)
     return f"""<div class="sticky-cta" data-sticky>

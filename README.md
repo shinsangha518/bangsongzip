@@ -107,7 +107,7 @@ python3 tools/ping_indexnow.py             # sitemap.xml 전체 URL 전송
 - 모든 페이지 목자: 사이트 소개 · 개인정보처리방침 · 이용약관 · 문의하기 (AdSense 심사용 필수 4종)
 - 홈: 검색창·카테고리/프로그램 칩(JS는 필터만 담당, 카드 전체는 HTML에 존재), 전체 요약 표, 검색 결과 0건일 때 추천 3개가 들어간 빈 상태 안내
 - 아이템 상세: 대표 이미지 `fetchpriority="high"`(모바일 LCP), 모바일(≤720px) 하단 구매 바(`실시간 가격 확인` · `대안 보기` · × 닫기)
-- GA4 클릭 이벤트: `click_original` · `click_alternative`(assets/cta.js), `click_share`(assets/share.js)
+- GA4 클릭 이벤트: `click_original_product` · `click_alternative_product`(assets/cta.js), `click_share`(assets/share.js)
 - 광고 자리: 없음. AdSense 승인 전까지 빈 광고 박스를 두지 않는다
 
 ## 발행 전에 해야 할 일 (사람 손이 필요한 부분)
@@ -146,7 +146,7 @@ Playwright의 기본 브라우저 다운로드가 막혀 있어, Chrome for Test
 - **본문 끝 CTA**: `.end-cta`로 같은 두 버튼을 한 번 더 노출합니다.
 - **모바일(≤768px)**: 스크롤하면 하단에 `[원상품 | 대체템]` 고정 바(`.sticky-cta`)가 나타납니다. `env(safe-area-inset-bottom)`와 `body.has-sticky` padding을 함께 씁니다.
 - **홈**: 검색창을 히어로 상단(`.hero-search`)으로 옮기고, 카드에는 `대체템 58,650원 · 약 5만 1,000원 절약` 칩(`.card-alt`)을 붙입니다.
-- **GA4**: CTA 클릭은 `click_original` / `click_alternative` 두 이벤트로 나뉘고, `placement`(hero·comparison·end·sticky)와 `item_slug`를 함께 보냅니다(`assets/cta.js`).
+- **GA4**: CTA 클릭은 `click_original_product` / `click_alternative_product` 두 이벤트로 나뉘고, `placement`(hero·comparison·end·sticky)와 `item_slug`를 함께 보냅니다(`assets/cta.js`). GA4 속성에 등록된 이벤트 이름과 일치시켰습니다(2026-12-27).
 - **RSS**: `rss.xml`은 최근 추가 아이템(역순) + 모음 5개를 담습니다. 네이버 서치어드바이저에 `https://bangsongzip.kr/rss.xml`로 제출하면 됩니다.
 - **대체템 없는 아이템**(코베아 엑스온, 다이소 캣아이, 라비킷 캡슐표백제): 3줄 요약에 `확인된 대체템 없음`으로 적고, 원상품 버튼 하나만 둡니다. 라비킷은 세탁세제를 대체템으로 묶지 않았습니다(용도 불일치).
 - **발송 전 점검**: `python3 build.py && python3 verify.py`. Playwright 검수 스크립트는 별도 QA 산출물로만 쓰고 저장소에는 넣지 않습니다.
